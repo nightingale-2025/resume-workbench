@@ -1,0 +1,43 @@
+# Resume Workbench — 面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台
+
+本项目为暨南大学网络空间安全学院《软件工程实验》课程设计项目。
+
+## 1. 项目简介
+
+针对求职/实习/保研过程中“多岗位简历版本难以同步维护”以及“将简历提交给外部 AI 润色存在个人隐私泄露风险”两大痛点，设计并实现一款前后端分离的可交互式个人简历工作台。
+
+## 2. 核心功能规划
+
+1. **经历素材母库**：统一录入与管理教育、实习、项目、科研、获奖等经历，支持按日期排序、按种类与标签筛选检索。
+2. **结构化简历模板**：提供多套可切换的结构化简历排版模板（数据与样式解耦），支持 A4 标准打印与 PDF 导出。
+3. **拖拽式简历编排**：支持从经历母库拖拽条目至当前简历画布，并在画布内自由拖拽调整板块与条目顺序。
+4. **多岗位版本管理**：支持按不同求职岗位分类保存与克隆多份简历，在引用经历母库的同时支持单版本局部微调。
+5. **本地隐私脱敏导出**：在本地基于内置正则规则与自定义敏感词词典对简历执行脱敏，提供原文/脱敏对比视图，一键导出可安全提交给 AI 辅助润色的 Markdown 文本。
+
+## 3. 技术栈
+
+- **前端**：Vue 3 + TypeScript + Vite + Tailwind CSS + Pinia + vuedraggable
+- **后端**：Python + FastAPI + SQLAlchemy + SQLite
+- **测试与工程化**：Vitest、Pytest、Git / GitHub、GitHub Actions
+
+## 4. 目录结构（初始阶段）
+
+```text
+resume-workbench/
+├── README.md          # 项目说明文档
+├── .gitignore         # Git 忽略规则
+├── hello_world.py     # 实验 1：Python 环境验证程序
+├── hello_world.js     # 实验 1：Node.js 环境验证程序
+└── docs/
+    └── lab01-plan.md  # 实验 1：初步课程设计与实验计划
+```
+
+## 5. 环境验证（实验 1：Hello World）
+
+```bash
+# 运行 Python Hello World
+python hello_world.py
+
+# 运行 Node.js Hello World
+node hello_world.js
+```
