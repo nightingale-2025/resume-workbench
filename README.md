@@ -34,6 +34,10 @@ resume-workbench/
         ├── requirement-survey.md # 模拟需求调研报告（问卷 + 访谈）
         ├── requirements-list.md  # 功能性与非功能性需求清单（无歧义、可验证）
         └── SRS.md                # 需求规格说明书（SRS v1.0）
+    └── lab03/                    # 实验 3：UML 建模文档与图表
+        ├── use-case-1-experience-and-workbench.drawio  # 用例图 1（Draw.io 源文件）
+        ├── use-case-2-template-and-redaction.drawio    # 用例图 2（Draw.io 源文件）
+        └── use-case-descriptions.md                    # UML 建模说明与 4 份详细用例规约
 ```
 
 ## 5. 环境验证（实验 1：Hello World）
