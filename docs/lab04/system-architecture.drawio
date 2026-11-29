@@ -1,0 +1,131 @@
+<mxfile host="app.diagrams.net" modified="2026-10-27T10:00:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
+  <diagram id="sys-arch-1" name="系统架构与结构图">
+    <mxGraphModel dx="1180" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1140" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- 第 1 层：前端展示与交互层 -->
+        <mxCell id="layer_ui" value="展示与交互层（Frontend SPA — Vue 3 + TypeScript + Tailwind CSS）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="25" width="830" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_profile" value="个人基础信息页" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="55" y="65" width="144" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_pool" value="经历素材母库页&#xa;(分类/日期/检索)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="216" y="65" width="144" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_workbench" value="三栏拖拽工作台&#xa;(多岗位版本编排)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="377" y="65" width="144" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_redact" value="本地脱敏对比弹窗&#xa;(高亮差异/一键复制)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="538" y="65" width="144" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_print" value="A4 预览与打印视图&#xa;(单页溢出预警)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="699" y="65" width="146" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- 第 2 层：前端状态与本地计算引擎层 -->
+        <mxCell id="layer_client_logic" value="前端状态与本地计算引擎层（Pinia + 浏览器本地安全沙箱）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="195" width="830" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_pinia" value="Pinia 全局状态仓库&#xa;(Profile / Pool / Resume)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#10B981;" vertex="1" parent="1">
+          <mxGeometry x="55" y="235" width="182" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_dnd" value="拖拽编排控制器&#xa;(vuedraggable + 覆写合并)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#10B981;" vertex="1" parent="1">
+          <mxGeometry x="257" y="235" width="182" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_tpl" value="模板策略注册表&#xa;(内置模板 + 社区扩展)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#10B981;" vertex="1" parent="1">
+          <mxGeometry x="459" y="235" width="182" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cl_redact" value="本地隐私脱敏管道引擎&#xa;(内置正则 + 自定义词典)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="661" y="235" width="184" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- 第 3 层：后端应用服务层（FastAPI 三层架构） -->
+        <mxCell id="layer_backend" value="后端应用服务层（FastAPI — Controller 路由校验层 + Service 业务逻辑层）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="368" width="830" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="be_router" value="Controller / RESTful API 路由与 Pydantic 校验层&#xa;/api/profile  |  /api/experiences  |  /api/resumes  |  /api/redaction-rules  |  /api/backup" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="55" y="405" width="790" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="svc_profile" value="ProfileService&#xa;(基础信息校验读写)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;" vertex="1" parent="1">
+          <mxGeometry x="55" y="482" width="144" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="svc_exp" value="ExperienceService&#xa;(母库CRUD/日期排序)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;" vertex="1" parent="1">
+          <mxGeometry x="216" y="482" width="144" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="svc_resume" value="ResumeService&#xa;(版本/克隆/原子事务)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;" vertex="1" parent="1">
+          <mxGeometry x="377" y="482" width="144" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="svc_rule" value="RedactionRuleService&#xa;(词典/正则语法预检)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;" vertex="1" parent="1">
+          <mxGeometry x="538" y="482" width="144" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="svc_backup" value="BackupService&#xa;(整库JSON导入导出)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#D97706;" vertex="1" parent="1">
+          <mxGeometry x="699" y="482" width="146" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- 第 4 层：数据访问与持久化层 -->
+        <mxCell id="layer_data" value="数据访问与持久化层（Repository / SQLAlchemy ORM + SQLite 3）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="605" width="830" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="dal_orm" value="SQLAlchemy ORM 数据访问层&#xa;(参数化防注入 / 事务管理 / 外键级联)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=#7C3AED;" vertex="1" parent="1">
+          <mxGeometry x="55" y="646" width="335" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="dal_db" value="SQLite 3 本地数据库&#xa;user_profile | experiences | resumes | resume_items | redaction_rules" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fontSize=11;fillColor=#EDE9FE;strokeColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="455" y="638" width="390" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- 右侧外部协作边界 -->
+        <mxCell id="ext_print" value="&amp;lt;&amp;lt;system&amp;gt;&amp;gt;&#xa;浏览器打印引擎&#xa;(@media print → PDF)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fontSize=12;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="920" y="58" width="185" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_ai" value="&amp;lt;&amp;lt;external&amp;gt;&amp;gt;&#xa;外部 AI 助手&#xa;(仅人工复制脱敏文本)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fontSize=12;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="920" y="168" width="185" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_pkg" value="&amp;lt;&amp;lt;external&amp;gt;&amp;gt;&#xa;社区模板/规则包&#xa;(JSON 导入 / 版本更新)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fontSize=12;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="920" y="278" width="185" height="74" as="geometry" />
+        </mxCell>
+
+        <!-- 层间调用连线 -->
+        <mxCell id="e_l1_l2" value="状态订阅 / 本地引擎调用" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#334155;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="layer_ui" target="layer_client_logic">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_l2_l3" value="RESTful JSON API (HTTP / 仅同步业务与词典数据)" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#B45309;strokeWidth=1.6;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="layer_client_logic" target="layer_backend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_router_svc" style="endArrow=classic;html=1;strokeColor=#B45309;strokeWidth=1.3;" edge="1" parent="1" source="be_router" target="svc_resume">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_l3_l4" value="ORM 实体映射与事务调用" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#6D28D9;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="layer_backend" target="layer_data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_orm_db" value="SQL / 事务" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#6D28D9;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#F5F3FF;" edge="1" parent="1" source="dal_orm" target="dal_db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 右侧外部交互连线（零交叉） -->
+        <mxCell id="e_print" value="PDF 输出" style="endArrow=classic;html=1;strokeColor=#475569;strokeWidth=1.3;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ui_print" target="ext_print">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ai" value="脱敏 Markdown" style="endArrow=classic;dashed=1;html=1;strokeColor=#DC2626;strokeWidth=1.3;fontSize=11;fontColor=#DC2626;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ui_redact" target="ext_ai">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="172" />
+              <mxPoint x="890" y="172" />
+              <mxPoint x="890" y="205" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pkg" value="用户自装导入" style="endArrow=classic;dashed=1;html=1;strokeColor=#059669;strokeWidth=1.3;fontSize=11;fontColor=#059669;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ext_pkg" target="layer_client_logic">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="892" y="315" />
+              <mxPoint x="892" y="268" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

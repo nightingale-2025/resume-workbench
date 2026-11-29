@@ -38,6 +38,10 @@ resume-workbench/
         ├── use-case-1-experience-and-workbench.drawio  # 用例图 1（Draw.io 源文件）
         ├── use-case-2-template-and-redaction.drawio    # 用例图 2（Draw.io 源文件）
         └── use-case-descriptions.md                    # UML 建模说明与 4 份详细用例规约
+    └── lab04/                    # 实验 4：系统概要设计文档与图表
+        ├── system-architecture.drawio                  # 系统架构与结构图（Draw.io 源文件）
+        ├── module-dependency.drawio                    # 模块依赖图（严格无环 DAG）
+        └── high-level-design.md                        # 系统概要设计说明书（架构/模块/接口）
 ```
 
 ## 5. 环境验证（实验 1：Hello World）
