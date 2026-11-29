@@ -19,85 +19,85 @@
 
 ```mermaid
 classDiagram
-    class UserProfile {
-        -int id
-        -str name
-        -str phone
-        -str email
+    class UserProfile["UserProfile（个人基础信息）"] {
+        -int id "主键ID"
+        -str name "姓名"
+        -str phone "手机号"
+        -str email "电子邮箱"
         +validateContacts() bool
         +getExplicitPiiValues() list
     }
-    class Resume {
-        -int id
-        -int profileId
-        -str title
-        -str jobCategory
-        -str templateId
+    class Resume["Resume（多岗位简历版本）"] {
+        -int id "简历ID"
+        -int profileId "用户ID"
+        -str title "简历名称"
+        -str jobCategory "岗位分类"
+        -str templateId "模板ID"
         +duplicate(newTitle) Resume
         +replaceItemsAtomic(items) void
         +toRenderDTO() ResumeRenderDTO
     }
-    class ResumeItem {
-        -int id
-        -int resumeId
-        -int experienceId
-        -int sortOrder
-        -str overrideTitle
-        -str overrideContentMd
+    class ResumeItem["ResumeItem（简历-经历关联项）"] {
+        -int id "关联ID"
+        -int resumeId "所属简历ID"
+        -int experienceId "引用经历ID"
+        -int sortOrder "拖拽排序号"
+        -str overrideTitle "覆写标题"
+        -str overrideContentMd "覆写正文"
         +resolveTitle(exp) str
         +resolveContent(exp) str
         +resetToMaster() void
     }
-    class Experience {
-        -int id
-        -str category
-        -str title
-        -str startDate
-        -str endDate
-        -str contentMd
+    class Experience["Experience（经历素材母库）"] {
+        -int id "经历ID"
+        -str category "经历种类"
+        -str title "经历标题"
+        -str startDate "开始年月"
+        -str endDate "结束年月"
+        -str contentMd "详情正文"
         +validateDateRange() bool
         +matchesQuery(q, cat) bool
     }
-    class LocalRedactionPipeline {
-        -list strategies
+    class LocalRedactionPipeline["LocalRedactionPipeline（本地脱敏管道）"] {
+        -list strategies "策略链"
         +registerStrategy(s) void
         +execute(dto, opts) RedactionResult
         +attachPrompt(md, presetId) str
     }
-    class RedactionRuleStrategy {
+    class RedactionRuleStrategy["RedactionRuleStrategy（脱敏策略基类）"] {
         <<abstract>>
-        #str ruleName
-        #bool enabled
+        #str ruleName "规则名称"
+        #bool enabled "启用状态"
         +apply(text)* list
     }
-    class ProfilePiiRule {
+    class ProfilePiiRule["ProfilePiiRule（个人信息规则）"] {
         +apply(text) list
     }
-    class BuiltinRegexRule {
+    class BuiltinRegexRule["BuiltinRegexRule（内置正则规则）"] {
         +apply(text) list
     }
-    class CustomDictRule {
-        -str pattern
-        -str matchType
+    class CustomDictRule["CustomDictRule（自定义词典规则）"] {
+        -str pattern "词条或正则"
+        -str matchType "匹配模式"
         +apply(text) list
         +validateRegex() bool
     }
-    class RedactionResult {
-        +str originalMarkdown
-        +str redactedMarkdown
-        +int totalHits
+    class RedactionResult["RedactionResult（脱敏输出结果）"] {
+        +str originalMarkdown "原始文本"
+        +str redactedMarkdown "脱敏文本"
+        +int totalHits "命中总数"
         +buildDiffSegments() list
     }
 
     UserProfile "1" -- "0..*" Resume : 拥有
     Resume "1" *-- "0..*" ResumeItem : 组合
     ResumeItem "0..*" --> "1" Experience : 引用
-    LocalRedactionPipeline ..> Resume : read
-    LocalRedactionPipeline ..> RedactionResult : create
+    LocalRedactionPipeline ..> Resume : 只读依赖
+    LocalRedactionPipeline ..> RedactionResult : 创建输出
     LocalRedactionPipeline "1" o-- "0..*" RedactionRuleStrategy : 聚合
-    RedactionRuleStrategy <|-- ProfilePiiRule
-    RedactionRuleStrategy <|-- BuiltinRegexRule
-    RedactionRuleStrategy <|-- CustomDictRule
+    RedactionRuleStrategy <|-- ProfilePiiRule : 继承
+    RedactionRuleStrategy <|-- BuiltinRegexRule : 继承
+    RedactionRuleStrategy <|-- CustomDictRule : 继承
 ```
 
 ---
