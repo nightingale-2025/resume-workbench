@@ -42,6 +42,12 @@ resume-workbench/
         ├── system-architecture.drawio                  # 系统架构与结构图（Draw.io 源文件）
         ├── module-dependency.drawio                    # 模块依赖图（严格无环 DAG）
         └── high-level-design.md                        # 系统概要设计说明书（架构/模块/接口）
+    └── lab05/                    # 实验 5：系统详细设计文档与图表
+        ├── class-diagram.drawio                        # 核心模块 UML 类图（继承/聚合/组合/关联）
+        ├── sequence-drag-save.drawio                   # 时序图 1：拖拽编排与原子事务保存
+        ├── sequence-local-redaction.drawio             # 时序图 2：本地隐私脱敏与 AI 协作导出
+        ├── er-diagram.drawio                           # 数据库物理 E-R 图（严格满足 3NF）
+        └── detailed-design.md                          # 系统详细设计说明书（含 3NF 证明、DDL 与流程图）
 ```
 
 ## 5. 环境验证（实验 1：Hello World）

@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" modified="2026-11-03T10:00:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
+  <diagram id="er-diagram-3nf" name="数据库物理E-R图（满足3NF）">
+    <mxGraphModel dx="1160" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1140" pageHeight="690" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- 标题 -->
+        <mxCell id="er_title" value="数据库物理 E-R 图（SQLite 3 / SQLAlchemy ORM — 严格满足第三范式 3NF）" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="220" y="10" width="700" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- 表 1：redaction_rules（左上） -->
+        <mxCell id="tbl_rules" value="redaction_rules（自定义脱敏词典表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="35" y="55" width="285" height="214" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_rules_cols" value="PK  id : INTEGER AUTOINCREMENT&#xa;FK  profile_id : INTEGER NOT NULL&#xa;     name : VARCHAR(64) NOT NULL&#xa;     pattern : VARCHAR(255) NOT NULL&#xa;     replacement : VARCHAR(100) NOT NULL&#xa;     match_type : VARCHAR(16) CHECK(exact|regex)&#xa;     enabled : BOOLEAN DEFAULT 1&#xa;     created_at : DATETIME NOT NULL" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Consolas;" vertex="1" parent="tbl_rules">
+          <mxGeometry y="30" width="285" height="184" as="geometry" />
+        </mxCell>
+
+        <!-- 表 2：user_profile（中上） -->
+        <mxCell id="tbl_profile" value="user_profile（个人基础信息表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="415" y="55" width="280" height="214" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profile_cols" value="PK  id : INTEGER AUTOINCREMENT&#xa;     name : VARCHAR(64) NOT NULL&#xa;     phone : VARCHAR(32) DEFAULT ''&#xa;     email : VARCHAR(128) DEFAULT ''&#xa;     location : VARCHAR(64) DEFAULT ''&#xa;     links_json : TEXT DEFAULT '[]'&#xa;     summary : TEXT DEFAULT ''&#xa;     updated_at : DATETIME NOT NULL" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Consolas;" vertex="1" parent="tbl_profile">
+          <mxGeometry y="30" width="280" height="184" as="geometry" />
+        </mxCell>
+
+        <!-- 表 3：resumes（右上） -->
+        <mxCell id="tbl_resumes" value="resumes（多岗位简历版本表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="795" y="55" width="305" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_resumes_cols" value="PK  id : INTEGER AUTOINCREMENT&#xa;FK  profile_id : INTEGER NOT NULL&#xa;     title : VARCHAR(100) NOT NULL&#xa;     job_category : VARCHAR(64) NOT NULL&#xa;     template_id : VARCHAR(32) DEFAULT 'classic'&#xa;     section_order_json : TEXT NOT NULL&#xa;     theme_config_json : TEXT NOT NULL&#xa;     created_at : DATETIME NOT NULL&#xa;     updated_at : DATETIME NOT NULL" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Consolas;" vertex="1" parent="tbl_resumes">
+          <mxGeometry y="30" width="305" height="202" as="geometry" />
+        </mxCell>
+
+        <!-- 表 4：experiences（左下） -->
+        <mxCell id="tbl_exp" value="experiences（经历素材母库表 — SSOT）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#C2410C;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="35" y="360" width="300" height="286" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_exp_cols" value="PK  id : INTEGER AUTOINCREMENT&#xa;     category : VARCHAR(24) NOT NULL CHECK(...)&#xa;     title : VARCHAR(100) NOT NULL&#xa;     organization : VARCHAR(100) DEFAULT ''&#xa;     role : VARCHAR(80) DEFAULT ''&#xa;     start_date : VARCHAR(7) NOT NULL (YYYY-MM)&#xa;     end_date : VARCHAR(7) NULL&#xa;     is_current : BOOLEAN DEFAULT 0&#xa;     content_md : TEXT NOT NULL&#xa;     tags_json : TEXT DEFAULT '[]'&#xa;     created_at : DATETIME NOT NULL&#xa;     updated_at : DATETIME NOT NULL" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Consolas;" vertex="1" parent="tbl_exp">
+          <mxGeometry y="30" width="300" height="256" as="geometry" />
+        </mxCell>
+
+        <!-- 表 5：resume_items（中下） -->
+        <mxCell id="tbl_items" value="resume_items（简历-经历关联与覆写表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="425" y="360" width="320" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_items_cols" value="PK  id : INTEGER AUTOINCREMENT&#xa;FK  resume_id : INTEGER NOT NULL (CASCADE)&#xa;FK  experience_id : INTEGER NOT NULL (CASCADE)&#xa;UK  uq_resume_exp (resume_id, experience_id)&#xa;     sort_order : INTEGER NOT NULL DEFAULT 0&#xa;     override_title : VARCHAR(100) NULL&#xa;     override_content_md : TEXT NULL&#xa;     created_at : DATETIME NOT NULL&#xa;     updated_at : DATETIME NOT NULL" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Consolas;" vertex="1" parent="tbl_items">
+          <mxGeometry y="30" width="320" height="202" as="geometry" />
+        </mxCell>
+
+        <!-- 3NF 与约束说明注释卡（右下） -->
+        <mxCell id="note_3nf" value="第三范式 (3NF) 与完整性设计要点：&#xa;&#xa;1. 消除 M:N 冗余：通过 resume_items 拆解&#xa;   resumes 与 experiences 的多对多关系；&#xa;2. 无传递依赖：resume_items 仅存覆写差量&#xa;   字段，不冗余拷贝母库组织/日期/正文；&#xa;3. 联合唯一约束：uq_resume_exp 防止同一&#xa;   经历被重复加入同一简历；&#xa;4. 级联一致性：外键均设 ON DELETE CASCADE。" style="shape=note;whiteSpace=wrap;html=1;size=16;fontSize=11;align=left;verticalAlign=top;spacingLeft=10;spacingTop=10;fillColor=#F8FAFC;strokeColor=#64748B;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="815" y="380" width="285" height="196" as="geometry" />
+        </mxCell>
+
+        <!-- 关系连线（Crow's Foot 基数） -->
+        <mxCell id="er_prof_rule" value="1 : 0..N (配置)" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;strokeColor=#047857;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_profile" target="tbl_rules">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er_prof_res" value="1 : 0..N (拥有)" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;strokeColor=#B45309;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_profile" target="tbl_resumes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er_exp_item" value="1 : 0..N&#xa;(CASCADE)" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;strokeColor=#C2410C;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_exp" target="tbl_items">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er_res_item" value="1 : 0..N (ON DELETE CASCADE)" style="endArrow=ERzeroToMany;startArrow=ERmandOne;html=1;strokeColor=#6D28D9;strokeWidth=1.6;fontSize=11;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tbl_resumes" target="tbl_items">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="947" y="320" />
+              <mxPoint x="585" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
