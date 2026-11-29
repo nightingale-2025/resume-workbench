@@ -20,16 +20,20 @@
 - **后端**：Python + FastAPI + SQLAlchemy + SQLite
 - **测试与工程化**：Vitest、Pytest、Git / GitHub、GitHub Actions
 
-## 4. 目录结构（初始阶段）
+## 4. 目录结构
 
 ```text
 resume-workbench/
-├── README.md          # 项目说明文档
-├── .gitignore         # Git 忽略规则
-├── hello_world.py     # 实验 1：Python 环境验证程序
-├── hello_world.js     # 实验 1：Node.js 环境验证程序
+├── README.md                     # 项目说明文档
+├── .gitignore                    # Git 忽略规则
+├── hello_world.py                # 实验 1：Python 环境验证程序
+├── hello_world.js                # 实验 1：Node.js 环境验证程序
 └── docs/
-    └── lab01-plan.md  # 实验 1：初步课程设计与实验计划
+    ├── lab01-plan.md             # 实验 1：初步课程设计与实验计划
+    └── lab02/                    # 实验 2：需求分析文档集
+        ├── requirement-survey.md # 模拟需求调研报告（问卷 + 访谈）
+        ├── requirements-list.md  # 功能性与非功能性需求清单（无歧义、可验证）
+        └── SRS.md                # 需求规格说明书（SRS v1.0）
 ```
 
 ## 5. 环境验证（实验 1：Hello World）
