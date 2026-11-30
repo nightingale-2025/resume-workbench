@@ -47,7 +47,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @app.exception_handler(ValidationDomainError)
     async def handle_validation(_request: Request, exc: ValidationDomainError) -> JSONResponse:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": str(exc)},
         )
 

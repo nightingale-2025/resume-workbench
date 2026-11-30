@@ -11,9 +11,10 @@ import json
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import DuplicateItemError, EntityNotFoundError
+from app.core.exceptions import DuplicateItemError, EntityNotFoundError, ValidationDomainError
 from app.models.entities import (
     DEFAULT_SECTION_ORDER_JSON,
+    DEFAULT_THEME_CONFIG_JSON,
     Experience,
     Resume,
     ResumeItem,
@@ -135,11 +136,17 @@ class ResumeService:
         if resume is None:
             raise EntityNotFoundError(f"简历 ID={resume_id} 不存在")
 
-        if title is not None and title.strip():
+        if title is not None:
+            if not title.strip():
+                raise ValidationDomainError("简历名称不能为空白字符")
             resume.title = title.strip()
-        if job_category is not None and job_category.strip():
+        if job_category is not None:
+            if not job_category.strip():
+                raise ValidationDomainError("岗位分类不能为空白字符")
             resume.job_category = job_category.strip()
-        if template_id is not None and template_id.strip():
+        if template_id is not None:
+            if not template_id.strip():
+                raise ValidationDomainError("模板标识不能为空白字符")
             resume.template_id = template_id.strip()
         if theme_config is not None:
             resume.theme_config_json = json.dumps(theme_config, ensure_ascii=False)
@@ -302,11 +309,14 @@ class ResumeService:
             merged = resolve_merged_item(item, exp)
             sections.setdefault(merged.category, []).append(merged)
 
+        theme_config = json.loads(resume.theme_config_json or DEFAULT_THEME_CONFIG_JSON)
+
         return ResumeRenderDTO(
             resume_id=resume.id,
             resume_title=resume.title,
             job_category=resume.job_category,
             template_id=resume.template_id,
+            theme_config=theme_config,
             profile=profile_dto,
             section_order=section_order,
             sections=sections,

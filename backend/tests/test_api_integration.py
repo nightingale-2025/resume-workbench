@@ -1,0 +1,315 @@
+"""实验 9（指导书标实验 10）：前后端 RESTful API 接口集成测试套件。
+
+使用 FastAPI TestClient（底层基于 httpx）对完整请求链路
+（HTTP -> Router -> Pydantic -> Service -> SQLAlchemy ORM -> SQLite）进行集成验证。
+"""
+
+from collections.abc import Generator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from app.schemas.dto import CustomRedactionRuleDTO, ResumeRenderDTO
+from app.services.redaction_engine import LocalRedactionPipeline
+
+
+@pytest.fixture()
+def api_client(tmp_path: Path) -> Generator[TestClient, None, None]:
+    """为每个集成用例提供独立的临时文件 SQLite 数据库与 FastAPI TestClient。"""
+    db_file = tmp_path / "integration_test.db"
+    app = create_app(database_url=f"sqlite:///{db_file.as_posix()}")
+    with TestClient(app) as client:
+        yield client
+    app.state.engine.dispose()
+
+
+def test_it01_health_openapi_and_profile_endpoints(api_client: TestClient) -> None:
+    """IT-01：健康检查、Swagger 文档接口及个人基础信息读写与校验集成测试。"""
+    assert api_client.get("/api/health").json() == {"status": "ok", "version": "1.0.0"}
+    assert api_client.get("/docs").status_code == 200
+    assert "/api/resumes/{resume_id}/items" in api_client.get("/openapi.json").json()["paths"]
+
+    r_get = api_client.get("/api/profile")
+    assert r_get.status_code == 200
+    assert r_get.json()["name"] == ""
+
+    r_put = api_client.put(
+        "/api/profile",
+        json={
+            "name": "林清风",
+            "phone": "13800138000",
+            "email": "linqf@jnu.edu.cn",
+            "location": "广州",
+            "links": [{"label": "GitHub", "url": "https://github.com/linqf-demo"}],
+            "summary": "暨南大学网络空间安全专业学生",
+        },
+    )
+    assert r_put.status_code == 200
+    assert r_put.json()["name"] == "林清风"
+
+    # 非法手机号应由领域异常处理器映射为 HTTP 422
+    r_bad = api_client.put("/api/profile", json={"phone": "12345"})
+    assert r_bad.status_code == 422
+
+
+def test_it02_experience_crud_filter_and_cascade_delete_flow(api_client: TestClient) -> None:
+    """IT-02：经历母库全生命周期、按种类/日期筛选及删除时跨模块级联清理集成测试。"""
+    e1 = api_client.post(
+        "/api/experiences",
+        json={
+            "category": "project",
+            "title": "早期工具项目",
+            "start_date": "2024-03",
+            "end_date": "2024-06",
+            "tags": ["Python"],
+        },
+    )
+    e2 = api_client.post(
+        "/api/experiences",
+        json={
+            "category": "project",
+            "title": "简历工作台",
+            "organization": "暨南大学",
+            "start_date": "2026-09",
+            "is_current": True,
+            "content_md": "- FastAPI 后端与本地隐私脱敏",
+            "tags": ["FastAPI", "Security"],
+        },
+    )
+    assert e1.status_code == 201 and e2.status_code == 201
+    exp2_id = e2.json()["id"]
+
+    # 筛选与排序验证
+    listed = api_client.get("/api/experiences", params={"category": "project", "sort": "date_desc"})
+    assert [row["start_date"] for row in listed.json()] == ["2026-09", "2024-03"]
+
+    searched = api_client.get("/api/experiences", params={"q": "fastapi", "tag": "security"})
+    assert len(searched.json()) == 1
+
+    # 关联至简历后检查引用计数，再删除经历验证级联清理
+    res = api_client.post("/api/resumes", json={"title": "秋招后端", "job_category": "后端开发"})
+    resume_id = res.json()["resume_id"]
+    save_r = api_client.put(
+        f"/api/resumes/{resume_id}/items",
+        json={"items": [{"experience_id": exp2_id, "sort_order": 0}]},
+    )
+    assert save_r.status_code == 200
+
+    refs = api_client.get(f"/api/experiences/{exp2_id}/references")
+    assert refs.json()["referenced_resume_count"] == 1
+
+    del_r = api_client.delete(f"/api/experiences/{exp2_id}")
+    assert del_r.status_code == 204
+    detail_after = api_client.get(f"/api/resumes/{resume_id}").json()
+    assert detail_after["sections"]["project"] == []
+
+
+def test_it03_multi_role_resume_clone_atomic_save_and_override_reset(
+    api_client: TestClient,
+) -> None:
+    """IT-03：多岗位简历拖拽原子保存、重复拦截 400、克隆隔离与恢复母库覆写接口集成测试。"""
+    exp_id = api_client.post(
+        "/api/experiences",
+        json={
+            "category": "project",
+            "title": "母库项目标题",
+            "start_date": "2026-01",
+            "content_md": "- 母库原始内容",
+        },
+    ).json()["id"]
+
+    r1_id = api_client.post(
+        "/api/resumes", json={"title": "后端岗简历", "job_category": "后端开发"}
+    ).json()["resume_id"]
+
+    # 重复 experience_id 应触发 DuplicateItemError -> HTTP 400
+    dup_resp = api_client.put(
+        f"/api/resumes/{r1_id}/items",
+        json={
+            "items": [
+                {"experience_id": exp_id, "sort_order": 0},
+                {"experience_id": exp_id, "sort_order": 1},
+            ]
+        },
+    )
+    assert dup_resp.status_code == 400
+
+    # 正常原子保存并带局部覆写
+    ok_resp = api_client.put(
+        f"/api/resumes/{r1_id}/items",
+        json={
+            "section_order": ["project", "education"],
+            "items": [
+                {
+                    "experience_id": exp_id,
+                    "sort_order": 0,
+                    "override_title": "后端特化项目标题",
+                    "override_content_md": "- 突出高并发与事务一致性",
+                }
+            ],
+        },
+    )
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["sections"]["project"][0]["is_overridden"] is True
+
+    # 一键克隆并验证按岗位筛选
+    cloned = api_client.post(
+        f"/api/resumes/{r1_id}/duplicate",
+        json={"title": "安全研发简历", "job_category": "安全研发"},
+    )
+    assert cloned.status_code == 201
+    r2_id = cloned.json()["resume_id"]
+
+    sec_list = api_client.get("/api/resumes", params={"job_category": "安全研发"}).json()
+    assert len(sec_list) == 1 and sec_list[0]["id"] == r2_id
+
+    # 恢复 r2 的单条覆写为母库内容，不影响 r1
+    reset_resp = api_client.delete(f"/api/resumes/{r2_id}/items/{exp_id}/override")
+    assert reset_resp.status_code == 200
+    assert reset_resp.json()["sections"]["project"][0]["display_title"] == "母库项目标题"
+    assert reset_resp.json()["sections"]["project"][0]["is_overridden"] is False
+    assert (
+        api_client.get(f"/api/resumes/{r1_id}").json()["sections"]["project"][0]["display_title"]
+        == "后端特化项目标题"
+    )
+
+    # 删除简历不影响母库
+    assert api_client.delete(f"/api/resumes/{r1_id}").status_code == 204
+    assert api_client.get(f"/api/resumes/{r1_id}").status_code == 404
+    assert len(api_client.get("/api/experiences").json()) == 1
+
+
+def test_it04_resume_theme_config_persistence_and_blank_title_guard(
+    api_client: TestClient,
+) -> None:
+    """IT-04（关联 Issue #1）：更新 theme_config 后读取简历必须返回配置，且拒绝纯空白标题。"""
+    resume_id = api_client.post(
+        "/api/resumes", json={"title": "初始简历", "job_category": "通用"}
+    ).json()["resume_id"]
+
+    theme = {"primaryColor": "#0f766e", "fontSizeScale": "compact", "pageMarginMm": 12}
+    put_resp = api_client.put(
+        f"/api/resumes/{resume_id}",
+        json={"template_id": "modern", "theme_config": theme},
+    )
+    assert put_resp.status_code == 200
+    assert put_resp.json()["theme_config"] == theme
+
+    get_resp = api_client.get(f"/api/resumes/{resume_id}")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["theme_config"] == theme
+
+    # 空白标题更新必须返回 HTTP 422，不得静默 200 吞掉
+    bad_title_resp = api_client.put(f"/api/resumes/{resume_id}", json={"title": "   "})
+    assert bad_title_resp.status_code == 422
+
+
+def test_it05_redaction_rules_idempotent_pack_import_and_blank_guard(
+    api_client: TestClient,
+) -> None:
+    """IT-05（关联 Issue #2）：社区规则包重复导入必须幂等去重，且禁止写入纯空白脱敏词条。"""
+    # 纯空白 pattern 不得被接受（否则会误替换文本中的所有空格）
+    bad_rule = api_client.post(
+        "/api/redaction-rules",
+        json={"name": "错误规则", "pattern": "   ", "replacement": "[X]", "match_type": "exact"},
+    )
+    assert bad_rule.status_code == 422
+
+    pack_payload = {
+        "rules": [
+            {
+                "name": "高校脱敏",
+                "pattern": "暨南大学",
+                "replacement": "[某双一流高校]",
+                "match_type": "exact",
+                "enabled": True,
+            },
+            {
+                "name": "内部代号",
+                "pattern": r"Orion-\d{4}",
+                "replacement": "[项目代号]",
+                "match_type": "regex",
+                "enabled": True,
+            },
+        ]
+    }
+    first_import = api_client.post("/api/redaction-rules/import", json=pack_payload)
+    assert first_import.status_code == 201
+    assert first_import.json()["imported_count"] == 2
+    assert first_import.json()["skipped_count"] == 0
+
+    # 重复导入同一社区规则包：应幂等跳过重复规则，不产生重复脏数据
+    second_import = api_client.post("/api/redaction-rules/import", json=pack_payload)
+    assert second_import.status_code == 201
+    assert second_import.json()["imported_count"] == 0
+    assert second_import.json()["skipped_count"] == 2
+    assert len(api_client.get("/api/redaction-rules").json()) == 2
+
+
+def test_it06_end_to_end_api_to_local_redaction_pipeline(api_client: TestClient) -> None:
+    """IT-06：完整跨模块端到端集成——通过 API 沉淀数据后交由本地脱敏引擎验证零 PII 残留。"""
+    api_client.put(
+        "/api/profile",
+        json={
+            "name": "张明",
+            "phone": "13900001234",
+            "email": "zm@jnu.edu.cn",
+            "location": "广州",
+            "links": [{"label": "GitHub", "url": "https://github.com/zm-sec"}],
+        },
+    )
+    exp_id = api_client.post(
+        "/api/experiences",
+        json={
+            "category": "project",
+            "title": "网安态势感知平台",
+            "organization": "暨南大学",
+            "start_date": "2026-03",
+            "is_current": True,
+            "content_md": "- 负责 Orion-2026 核心模块，演示地址 https://demo.example.org，欢迎访问。",
+        },
+    ).json()["id"]
+    resume_id = api_client.post(
+        "/api/resumes", json={"title": "网安秋招", "job_category": "安全研发"}
+    ).json()["resume_id"]
+    api_client.put(
+        f"/api/resumes/{resume_id}/items",
+        json={"items": [{"experience_id": exp_id, "sort_order": 0}]},
+    )
+    api_client.post(
+        "/api/redaction-rules/import",
+        json={
+            "rules": [
+                {
+                    "name": "院校",
+                    "pattern": "暨南大学",
+                    "replacement": "[某高校]",
+                    "match_type": "exact",
+                },
+                {
+                    "name": "代号",
+                    "pattern": r"Orion-\d{4}",
+                    "replacement": "[内部项目]",
+                    "match_type": "regex",
+                },
+            ]
+        },
+    )
+
+    resume_dto = ResumeRenderDTO(**api_client.get(f"/api/resumes/{resume_id}").json())
+    rules_raw = api_client.get("/api/redaction-rules", params={"enabled_only": True}).json()
+    custom_rules = [CustomRedactionRuleDTO(**r) for r in rules_raw]
+
+    pipeline = LocalRedactionPipeline.build_default(
+        profile=resume_dto.profile, custom_rules=custom_rules
+    )
+    result = pipeline.execute(resume_dto, prompt_preset_id="concise_one_page")
+
+    assert result.has_unredacted_pii() is False
+    assert "张明" not in result.redacted_markdown
+    assert "暨南大学" not in result.redacted_markdown
+    assert "Orion-2026" not in result.redacted_markdown
+    assert "[个人链接]，欢迎访问。" in result.redacted_markdown
+    assert "一页" in result.export_payload

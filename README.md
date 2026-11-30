@@ -66,6 +66,8 @@ resume-workbench/
         └── git-workflow-and-collaboration.md  # 分支策略、PR 审查规范与冲突解决实录
     └── lab08/                    # 实验 8（指导书标实验 9）：单元测试与 TDD
         └── unit-test-report.md   # 用例矩阵、TDD 红绿演进、真实 Bug 修复与 97% 覆盖率报告
+    └── lab09/                    # 实验 9（指导书标实验 10）：集成测试与缺陷跟踪
+        └── integration-test-report.md  # API 集成测试用例、GitHub Issues 缺陷闭环与全量覆盖率报告
 ```
 
 ## 5. 快速验证与运行
@@ -80,6 +82,9 @@ cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\python.exe demo_lab06.py
 
-# 3. 实验 8：运行全部单元测试并生成终端与 HTML 覆盖率报告
-.\.venv\Scripts\pytest.exe --cov=app.services --cov=app.schemas --cov-report=term-missing --cov-report=html
+# 3. 实验 8 & 9：运行全部单元测试 + API 接口集成测试并生成 HTML 覆盖率报告
+.\.venv\Scripts\pytest.exe --cov=app --cov-report=term-missing --cov-report=html
+
+# 4. 启动 FastAPI 本地后端服务与 Swagger 在线接口调试页面（http://127.0.0.1:8000/docs）
+.\.venv\Scripts\uvicorn.exe app.main:app --reload
 ```

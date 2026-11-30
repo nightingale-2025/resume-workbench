@@ -25,6 +25,7 @@ class RulePackImportResult(BaseModel):
     """社区规则包批量导入结果 DTO。"""
 
     imported_count: int
+    skipped_count: int = 0
     rules: list[RedactionRuleOut]
 
 
@@ -72,11 +73,21 @@ class RedactionRuleService:
         return _to_rule_out(entity)
 
     def import_rule_pack(self, rules: list[CustomRedactionRuleDTO]) -> RulePackImportResult:
-        """原子批量导入社区脱敏正则规则包 JSON。"""
+        """原子批量导入社区脱敏正则规则包 JSON，按 (pattern, match_type) 幂等去重。"""
         owner = self._profile_service.get_or_create_entity()
+        existing_keys: set[tuple[str, str]] = {
+            (row.pattern, row.match_type)
+            for row in self._db.scalars(select(RedactionRule)).all()
+        }
         created: list[RedactionRule] = []
+        skipped = 0
         try:
             for item in rules:
+                key = (item.pattern, item.match_type)
+                if key in existing_keys:
+                    skipped += 1
+                    continue
+                existing_keys.add(key)
                 entity = RedactionRule(
                     profile_id=owner.id,
                     name=item.name.strip(),
@@ -95,7 +106,11 @@ class RedactionRuleService:
         for entity in created:
             self._db.refresh(entity)
         out_rules = [_to_rule_out(entity) for entity in created]
-        return RulePackImportResult(imported_count=len(out_rules), rules=out_rules)
+        return RulePackImportResult(
+            imported_count=len(out_rules),
+            skipped_count=skipped,
+            rules=out_rules,
+        )
 
     def update_rule(self, rule_id: int, payload: CustomRedactionRuleDTO) -> RedactionRuleOut:
         """更新或启停指定脱敏规则。"""
