@@ -33,10 +33,12 @@ resume-workbench/
 │   ├── requirements.txt          # 后端依赖清单
 │   ├── demo_lab06.py             # 实验 6：核心模块跨接口联调演示脚本
 │   └── app/
+│       ├── main.py               # FastAPI 应用入口与全局领域异常映射
 │       ├── core/                 # 数据库引擎工厂与领域异常定义
 │       ├── models/               # SQLAlchemy ORM 实体（满足 3NF）
+│       ├── routers/              # RESTful API 路由层（/api/profile /experiences /resumes /redaction-rules）
 │       ├── schemas/              # Pydantic v2 DTO 与参数校验契约
-│       └── services/             # 核心业务模块（M2 经历母库 / M3 简历版本 / M6 脱敏管道）
+│       └── services/             # 核心业务模块（M1/M2/M3/M6/M6-S）
 └── docs/
     ├── lab01-plan.md             # 实验 1：初步课程设计与实验计划
     ├── lab02/                    # 实验 2：需求分析文档集
@@ -59,6 +61,8 @@ resume-workbench/
     │   └── detailed-design.md                          # 系统详细设计说明书（含 3NF 证明、DDL 与流程图）
     └── lab06/                    # 实验 6：编码规范与模块化编程文档
         └── coding-standards.md   # PEP 8 / Ruff 编码规范与模块解耦约定
+    └── lab07/                    # 实验 7（指导书标实验 8）：版本控制与团队协作
+        └── git-workflow-and-collaboration.md  # 分支策略、PR 审查规范与冲突解决实录
 ```
 
 ## 5. 快速验证与运行
