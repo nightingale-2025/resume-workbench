@@ -8,15 +8,23 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.schemas.dto import (
+    CustomRedactionRuleDTO,
     ExperienceCategory,
     ExperienceCreate,
     ExperienceOut,
     ExperienceUpdate,
+    ProfileDTO,
     ResumeCreate,
     ResumeItemsSavePayload,
     ResumeRenderDTO,
 )
 from app.services.experience_service import ExperienceService
+from app.services.profile_service import ProfileService
+from app.services.redaction_rule_service import (
+    RedactionRuleOut,
+    RedactionRuleService,
+    RulePackImportResult,
+)
 from app.services.resume_service import ResumeService
 
 router = APIRouter(prefix="/api", tags=["resume-workbench"])
@@ -52,6 +60,18 @@ class ResumeDuplicatePayload(BaseModel):
 def health_check() -> dict[str, str]:
     """API-01：服务健康检查接口。"""
     return {"status": "ok", "version": "1.0.0"}
+
+
+@router.get("/profile", response_model=ProfileDTO)
+def get_profile(db: Session = Depends(get_db)) -> ProfileDTO:
+    """API-02：获取个人基础信息。"""
+    return ProfileService(db).get_profile()
+
+
+@router.put("/profile", response_model=ProfileDTO)
+def update_profile(payload: ProfileDTO, db: Session = Depends(get_db)) -> ProfileDTO:
+    """API-03：更新个人基础信息（含手机/邮箱格式校验）。"""
+    return ProfileService(db).update_profile(payload)
 
 
 @router.get("/experiences", response_model=list[ExperienceOut])
@@ -165,3 +185,56 @@ def save_resume_items(
 ) -> ResumeRenderDTO:
     """API-15：原子事务保存拖拽后的板块顺序、条目顺序与局部覆写。"""
     return ResumeService(db).replace_items_atomic(resume_id, payload)
+
+
+class RulePackImportPayload(BaseModel):
+    """社区正则规则包批量导入入参 DTO。"""
+
+    rules: list[CustomRedactionRuleDTO] = Field(min_length=1, max_length=100)
+
+
+@router.get("/redaction-rules", response_model=list[RedactionRuleOut])
+def list_redaction_rules(
+    enabled_only: bool = False, db: Session = Depends(get_db)
+) -> list[RedactionRuleOut]:
+    """API-16：获取自定义脱敏规则词典列表。"""
+    return RedactionRuleService(db).list_rules(enabled_only=enabled_only)
+
+
+@router.post(
+    "/redaction-rules",
+    response_model=RedactionRuleOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_redaction_rule(
+    payload: CustomRedactionRuleDTO, db: Session = Depends(get_db)
+) -> RedactionRuleOut:
+    """API-17：新增单条自定义脱敏规则。"""
+    return RedactionRuleService(db).create_rule(payload)
+
+
+@router.post(
+    "/redaction-rules/import",
+    response_model=RulePackImportResult,
+    status_code=status.HTTP_201_CREATED,
+)
+def import_redaction_rule_pack(
+    payload: RulePackImportPayload, db: Session = Depends(get_db)
+) -> RulePackImportResult:
+    """API-18：批量导入社区共享正则规则包 JSON。"""
+    return RedactionRuleService(db).import_rule_pack(payload.rules)
+
+
+@router.put("/redaction-rules/{rule_id}", response_model=RedactionRuleOut)
+def update_redaction_rule(
+    rule_id: int, payload: CustomRedactionRuleDTO, db: Session = Depends(get_db)
+) -> RedactionRuleOut:
+    """API-19a：更新或启停指定脱敏规则。"""
+    return RedactionRuleService(db).update_rule(rule_id, payload)
+
+
+@router.delete("/redaction-rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_redaction_rule(rule_id: int, db: Session = Depends(get_db)) -> Response:
+    """API-19b：删除指定脱敏规则。"""
+    RedactionRuleService(db).delete_rule(rule_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
