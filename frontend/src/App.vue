@@ -22,6 +22,7 @@ import ResumeCanvas from './components/ResumeCanvas.vue'
 import {
   ALL_CATEGORIES,
   CATEGORY_META,
+  RESUME_TEMPLATES,
   type Experience,
   type ExperienceCategory,
   type ExperiencePayload,
@@ -30,6 +31,7 @@ import {
   type RedactionRulePayload,
   type ResumeDetail,
   type ResumeSummary,
+  type TemplatePresetMeta,
   type UserProfile,
 } from './types/resume'
 
@@ -79,17 +81,15 @@ const overrideForm = reactive({
 })
 
 const PRESET_COLORS = [
-  { label: '深海蓝', value: '#1d4ed8' },
-  { label: '网安青', value: '#0f766e' },
-  { label: '极客靛', value: '#4338ca' },
-  { label: '商务炭', value: '#1e293b' },
+  { label: '雾霾蓝灰', value: '#546e8f' },
+  { label: '墨青商务', value: '#3a5d6c' },
+  { label: '学院深蓝', value: '#1e3a5f' },
+  { label: '商务亮蓝', value: '#2563eb' },
+  { label: '网安青绿', value: '#0f766e' },
+  { label: '经典炭黑', value: '#1e293b' },
 ]
 
-const TEMPLATES = [
-  { id: 'classic', name: '经典单栏', desc: '居中表头，正式稳重，适合保研与国企' },
-  { id: 'modern', name: '技术极简风', desc: '左色条 + 标签徽章，适合开发与网安岗' },
-  { id: 'sidebar', name: '侧边双栏', desc: '深色信息侧栏，视觉层次鲜明' },
-]
+const TEMPLATES = RESUME_TEMPLATES
 
 function notify(text: string, type: 'ok' | 'err' = 'ok') {
   toast.value = { type, text }
@@ -449,11 +449,15 @@ async function handleDeleteCurrentResume() {
   }
 }
 
-async function switchTemplate(templateId: string) {
+async function switchTemplate(tpl: TemplatePresetMeta) {
   if (!currentResume.value) return
   try {
     currentResume.value = await api.updateResume(currentResume.value.resume_id, {
-      template_id: templateId,
+      template_id: tpl.id,
+      theme_config: {
+        ...currentResume.value.theme_config,
+        primaryColor: tpl.defaultColor,
+      },
     })
     await refreshResumes(currentResume.value.resume_id)
   } catch (err) {
@@ -810,7 +814,7 @@ function handlePrintPdf() {
       <aside class="no-print border-l border-slate-200 bg-white p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-56px)]">
         <div>
           <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5">
-            结构化简历模板（策略解耦）
+            预设简历模板（{{ TEMPLATES.length }} 套）
           </h2>
           <div class="space-y-2">
             <button
@@ -818,22 +822,48 @@ function handlePrintPdf() {
               :key="tpl.id"
               type="button"
               :disabled="!currentResume"
-              class="w-full text-left rounded-xl border p-3 transition-all"
+              class="w-full text-left rounded-xl border p-2.5 transition-all"
               :class="
                 currentResume?.template_id === tpl.id
                   ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-100'
                   : 'border-slate-200 hover:border-slate-300'
               "
-              @click="switchTemplate(tpl.id)"
+              @click="switchTemplate(tpl)"
             >
-              <div class="text-xs font-semibold text-slate-900">{{ tpl.name }}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">{{ tpl.desc }}</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="inline-block h-3 w-3 rounded-xs shrink-0"
+                    :style="{ backgroundColor: tpl.defaultColor }"
+                  />
+                  <span
+                    v-if="tpl.accentColor"
+                    class="inline-block h-3 w-1.5 rounded-xs shrink-0 -ml-1"
+                    :style="{ backgroundColor: tpl.accentColor }"
+                  />
+                  <span class="text-xs font-semibold text-slate-900">{{ tpl.name }}</span>
+                </div>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                  {{ tpl.badge }}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1 leading-snug">{{ tpl.desc }}</div>
             </button>
           </div>
         </div>
 
         <div v-if="currentResume" class="space-y-4 border-t border-slate-200 pt-4">
           <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider">主题外观微调</h2>
+
+          <label class="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+            <span>显示证件照占位框</span>
+            <input
+              type="checkbox"
+              :checked="currentResume.theme_config.showPhoto !== false"
+              class="rounded border-slate-300"
+              @change="updateTheme({ showPhoto: ($event.target as HTMLInputElement).checked })"
+            />
+          </label>
 
           <div>
             <label class="block text-xs text-slate-600 mb-1.5">主题主色调</label>
