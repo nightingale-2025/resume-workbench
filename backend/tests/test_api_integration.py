@@ -313,3 +313,22 @@ def test_it06_end_to_end_api_to_local_redaction_pipeline(api_client: TestClient)
     assert "Orion-2026" not in result.redacted_markdown
     assert "[个人链接]，欢迎访问。" in result.redacted_markdown
     assert "一页" in result.export_payload
+
+
+def test_it07_seed_demo_idempotency_and_backup_export(api_client: TestClient) -> None:
+    """IT-07：验证一键装载演示数据幂等性与整库 JSON 备份导出接口（FR-20）。"""
+    first = api_client.post("/api/seed-demo")
+    assert first.status_code == 201
+    assert first.json() == {"experiences": 6, "resumes": 2}
+
+    second = api_client.post("/api/seed-demo")
+    assert second.status_code == 201
+    assert second.json() == {"experiences": 6, "resumes": 2}
+
+    backup = api_client.get("/api/backup/export")
+    assert backup.status_code == 200
+    payload = backup.json()
+    assert payload["schema_version"] == "1.0"
+    assert len(payload["experiences"]) == 6
+    assert len(payload["resumes"]) == 2
+    assert len(payload["redaction_rules"]) == 2
