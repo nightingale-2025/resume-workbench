@@ -32,6 +32,7 @@ resume-workbench/
 │   ├── pyproject.toml            # PEP 8 / Ruff 代码规范与 Pytest 配置
 │   ├── requirements.txt          # 后端依赖清单
 │   ├── demo_lab06.py             # 实验 6：核心模块跨接口联调演示脚本
+│   ├── tests/                    # 实验 8：Pytest 单元测试与 TDD 用例集（97% 覆盖率）
 │   └── app/
 │       ├── main.py               # FastAPI 应用入口与全局领域异常映射
 │       ├── core/                 # 数据库引擎工厂与领域异常定义
@@ -63,6 +64,8 @@ resume-workbench/
         └── coding-standards.md   # PEP 8 / Ruff 编码规范与模块解耦约定
     └── lab07/                    # 实验 7（指导书标实验 8）：版本控制与团队协作
         └── git-workflow-and-collaboration.md  # 分支策略、PR 审查规范与冲突解决实录
+    └── lab08/                    # 实验 8（指导书标实验 9）：单元测试与 TDD
+        └── unit-test-report.md   # 用例矩阵、TDD 红绿演进、真实 Bug 修复与 97% 覆盖率报告
 ```
 
 ## 5. 快速验证与运行
@@ -76,4 +79,7 @@ node hello_world.js
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\python.exe demo_lab06.py
+
+# 3. 实验 8：运行全部单元测试并生成终端与 HTML 覆盖率报告
+.\.venv\Scripts\pytest.exe --cov=app.services --cov=app.schemas --cov-report=term-missing --cov-report=html
 ```
