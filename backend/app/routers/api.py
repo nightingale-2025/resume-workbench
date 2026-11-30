@@ -187,6 +187,17 @@ def save_resume_items(
     return ResumeService(db).replace_items_atomic(resume_id, payload)
 
 
+@router.delete(
+    "/resumes/{resume_id}/items/{experience_id}/override",
+    response_model=ResumeRenderDTO,
+)
+def reset_resume_item_override(
+    resume_id: int, experience_id: int, db: Session = Depends(get_db)
+) -> ResumeRenderDTO:
+    """API-15b：清空单版本局部覆写并恢复继承母库内容（FR-12）。"""
+    return ResumeService(db).reset_item_override(resume_id, experience_id)
+
+
 class RulePackImportPayload(BaseModel):
     """社区正则规则包批量导入入参 DTO。"""
 

@@ -197,6 +197,13 @@ class ResumeRenderDTO(BaseModel):
     resume_title: str
     job_category: str
     template_id: str
+    theme_config: dict = Field(
+        default_factory=lambda: {
+            "primaryColor": "#1d4ed8",
+            "fontSizeScale": "normal",
+            "pageMarginMm": 14,
+        }
+    )
     profile: ProfileDTO
     section_order: list[ExperienceCategory]
     sections: dict[ExperienceCategory, list[MergedResumeItemOut]]
@@ -210,6 +217,26 @@ class CustomRedactionRuleDTO(BaseModel):
     replacement: str = Field(min_length=1, max_length=100)
     match_type: Literal["exact", "regex"] = "exact"
     enabled: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def validate_rule_name(cls, value: str) -> str:
+        """校验规则名称不得为纯空白字符。"""
+        return _ensure_non_blank(value, "规则名称")
+
+    @field_validator("pattern")
+    @classmethod
+    def validate_rule_pattern(cls, value: str) -> str:
+        """校验脱敏匹配词条不得为纯空白字符。"""
+        if not value.strip():
+            raise ValueError("脱敏匹配词条不能为空白字符")
+        return value
+
+    @field_validator("replacement")
+    @classmethod
+    def validate_rule_replacement(cls, value: str) -> str:
+        """校验替换占位符不得为纯空白字符。"""
+        return _ensure_non_blank(value, "替换占位符")
 
     @model_validator(mode="after")
     def validate_regex_pattern(self) -> "CustomRedactionRuleDTO":
