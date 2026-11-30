@@ -205,6 +205,27 @@ class ResumeService:
 
         return self.build_render_dto(resume_id)
 
+    def reset_item_override(self, resume_id: int, experience_id: int) -> ResumeRenderDTO:
+        """清空指定简历条目的局部覆写字段，使其重新继承母库最新标题与正文（FR-12）。
+
+        Raises:
+            EntityNotFoundError: 当目标简历中不存在该经历关联项时抛出。
+        """
+        stmt = select(ResumeItem).where(
+            ResumeItem.resume_id == resume_id,
+            ResumeItem.experience_id == experience_id,
+        )
+        item = self._db.scalars(stmt).first()
+        if item is None:
+            raise EntityNotFoundError(
+                f"简历 ID={resume_id} 中未找到经历 ID={experience_id} 的关联项"
+            )
+
+        item.override_title = None
+        item.override_content_md = None
+        self._db.commit()
+        return self.build_render_dto(resume_id)
+
     def duplicate_resume(
         self,
         resume_id: int,
