@@ -28,34 +28,48 @@ resume-workbench/
 ├── .gitignore                    # Git 忽略规则
 ├── hello_world.py                # 实验 1：Python 环境验证程序
 ├── hello_world.js                # 实验 1：Node.js 环境验证程序
+├── backend/                      # 后端模块化代码（Python / FastAPI / SQLAlchemy）
+│   ├── pyproject.toml            # PEP 8 / Ruff 代码规范与 Pytest 配置
+│   ├── requirements.txt          # 后端依赖清单
+│   ├── demo_lab06.py             # 实验 6：核心模块跨接口联调演示脚本
+│   └── app/
+│       ├── core/                 # 数据库引擎工厂与领域异常定义
+│       ├── models/               # SQLAlchemy ORM 实体（满足 3NF）
+│       ├── schemas/              # Pydantic v2 DTO 与参数校验契约
+│       └── services/             # 核心业务模块（M2 经历母库 / M3 简历版本 / M6 脱敏管道）
 └── docs/
     ├── lab01-plan.md             # 实验 1：初步课程设计与实验计划
-    └── lab02/                    # 实验 2：需求分析文档集
-        ├── requirement-survey.md # 模拟需求调研报告（问卷 + 访谈）
-        ├── requirements-list.md  # 功能性与非功能性需求清单（无歧义、可验证）
-        └── SRS.md                # 需求规格说明书（SRS v1.0）
-    └── lab03/                    # 实验 3：UML 建模文档与图表
-        ├── use-case-1-experience-and-workbench.drawio  # 用例图 1（Draw.io 源文件）
-        ├── use-case-2-template-and-redaction.drawio    # 用例图 2（Draw.io 源文件）
-        └── use-case-descriptions.md                    # UML 建模说明与 4 份详细用例规约
-    └── lab04/                    # 实验 4：系统概要设计文档与图表
-        ├── system-architecture.drawio                  # 系统架构与结构图（Draw.io 源文件）
-        ├── module-dependency.drawio                    # 模块依赖图（严格无环 DAG）
-        └── high-level-design.md                        # 系统概要设计说明书（架构/模块/接口）
-    └── lab05/                    # 实验 5：系统详细设计文档与图表
-        ├── class-diagram.drawio                        # 核心模块 UML 类图（继承/聚合/组合/关联）
-        ├── sequence-drag-save.drawio                   # 时序图 1：拖拽编排与原子事务保存
-        ├── sequence-local-redaction.drawio             # 时序图 2：本地隐私脱敏与 AI 协作导出
-        ├── er-diagram.drawio                           # 数据库物理 E-R 图（严格满足 3NF）
-        └── detailed-design.md                          # 系统详细设计说明书（含 3NF 证明、DDL 与流程图）
+    ├── lab02/                    # 实验 2：需求分析文档集
+    │   ├── requirement-survey.md # 模拟需求调研报告（问卷 + 访谈）
+    │   ├── requirements-list.md  # 功能性与非功能性需求清单（无歧义、可验证）
+    │   └── SRS.md                # 需求规格说明书（SRS v1.0）
+    ├── lab03/                    # 实验 3：UML 建模文档与图表
+    │   ├── use-case-1-experience-and-workbench.drawio  # 用例图 1（Draw.io 源文件）
+    │   ├── use-case-2-template-and-redaction.drawio    # 用例图 2（Draw.io 源文件）
+    │   └── use-case-descriptions.md                    # UML 建模说明与 4 份详细用例规约
+    ├── lab04/                    # 实验 4：系统概要设计文档与图表
+    │   ├── system-architecture.drawio                  # 系统架构与结构图（Draw.io 源文件）
+    │   ├── module-dependency.drawio                    # 模块依赖图（严格无环 DAG）
+    │   └── high-level-design.md                        # 系统概要设计说明书（架构/模块/接口）
+    ├── lab05/                    # 实验 5：系统详细设计文档与图表
+    │   ├── class-diagram.drawio                        # 核心模块 UML 类图（中英双语注释版）
+    │   ├── sequence-drag-save.drawio                   # 时序图 1：拖拽编排与原子事务保存
+    │   ├── sequence-local-redaction.drawio             # 时序图 2：本地隐私脱敏与 AI 协作导出
+    │   ├── er-diagram.drawio                           # 数据库物理 E-R 图（严格满足 3NF）
+    │   └── detailed-design.md                          # 系统详细设计说明书（含 3NF 证明、DDL 与流程图）
+    └── lab06/                    # 实验 6：编码规范与模块化编程文档
+        └── coding-standards.md   # PEP 8 / Ruff 编码规范与模块解耦约定
 ```
 
-## 5. 环境验证（实验 1：Hello World）
+## 5. 快速验证与运行
 
 ```bash
-# 运行 Python Hello World
+# 1. 实验 1：环境验证（Hello World）
 python hello_world.py
-
-# 运行 Node.js Hello World
 node hello_world.js
+
+# 2. 实验 6：编码规范检查（Ruff PEP 8）与核心模块跨接口联调演示
+cd backend
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\python.exe demo_lab06.py
 ```
