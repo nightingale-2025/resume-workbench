@@ -104,6 +104,58 @@ class ResumeService:
         self._db.refresh(resume)
         return resume
 
+    def list_resumes(self, job_category: str | None = None) -> list[dict]:
+        """列出所有简历版本摘要（支持按岗位分类筛选）。"""
+        stmt = select(Resume).order_by(Resume.updated_at.desc(), Resume.id.desc())
+        if job_category and job_category.strip():
+            stmt = stmt.where(Resume.job_category == job_category.strip())
+        resumes = self._db.scalars(stmt).all()
+        return [
+            {
+                "id": r.id,
+                "title": r.title,
+                "job_category": r.job_category,
+                "template_id": r.template_id,
+                "item_count": len(r.items),
+                "updated_at": r.updated_at.isoformat(),
+            }
+            for r in resumes
+        ]
+
+    def update_resume_meta(
+        self,
+        resume_id: int,
+        title: str | None = None,
+        job_category: str | None = None,
+        template_id: str | None = None,
+        theme_config: dict | None = None,
+    ) -> ResumeRenderDTO:
+        """更新简历标题、岗位分类、所选模板或主题配置。"""
+        resume = self._db.get(Resume, resume_id)
+        if resume is None:
+            raise EntityNotFoundError(f"简历 ID={resume_id} 不存在")
+
+        if title is not None and title.strip():
+            resume.title = title.strip()
+        if job_category is not None and job_category.strip():
+            resume.job_category = job_category.strip()
+        if template_id is not None and template_id.strip():
+            resume.template_id = template_id.strip()
+        if theme_config is not None:
+            resume.theme_config_json = json.dumps(theme_config, ensure_ascii=False)
+
+        self._db.commit()
+        return self.build_render_dto(resume_id)
+
+    def delete_resume(self, resume_id: int) -> None:
+        """删除简历版本（仅清理关联项，不影响母库经历）。"""
+        resume = self._db.get(Resume, resume_id)
+        if resume is None:
+            raise EntityNotFoundError(f"简历 ID={resume_id} 不存在")
+
+        self._db.delete(resume)
+        self._db.commit()
+
     def replace_items_atomic(
         self, resume_id: int, payload: ResumeItemsSavePayload
     ) -> ResumeRenderDTO:
