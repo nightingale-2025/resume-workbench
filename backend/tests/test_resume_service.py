@@ -63,7 +63,7 @@ def test_resume_crud_duplicate_and_override_isolation(db_session: Session) -> No
 def test_replace_items_atomic_rejects_duplicates_and_missing_experience(
     db_session: Session,
 ) -> None:
-    """异常场景：同一简历重复关联同一经历抛出 DuplicateItemError，引用不存在经历抛出 404 领域异常。"""
+    """异常场景：重复关联同一经历抛出 DuplicateItemError，不存在的经历抛出 404 领域异常。"""
     exp_svc = ExperienceService(db_session)
     res_svc = ResumeService(db_session)
     exp = exp_svc.create_experience(

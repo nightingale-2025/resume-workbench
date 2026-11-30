@@ -7,6 +7,22 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 YEAR_MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+PII_AUDIT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?<!\d)(?:\+?86[- ]?)?1[3-9]\d{9}(?!\d)"),
+    re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
+    re.compile(
+        r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)"
+    ),
+    re.compile(r"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+"),
+)
+
+
+def _ensure_non_blank(value: str, field_label: str) -> str:
+    """去除首尾空白并拒绝纯空白字符串。"""
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError(f"{field_label}不能为空白字符")
+    return cleaned
 
 
 class ExperienceCategory(str, Enum):
@@ -69,6 +85,12 @@ class ExperienceCreate(BaseModel):
     content_md: str = Field(default="", max_length=5000)
     tags: list[str] = Field(default_factory=list, max_length=20)
 
+    @field_validator("title")
+    @classmethod
+    def validate_title_non_blank(cls, value: str) -> str:
+        """校验经历标题不得为纯空白字符。"""
+        return _ensure_non_blank(value, "经历标题")
+
     @field_validator("start_date")
     @classmethod
     def validate_start_date(cls, value: str) -> str:
@@ -120,6 +142,18 @@ class ResumeCreate(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     job_category: str = Field(default="通用", min_length=1, max_length=64)
     template_id: str = Field(default="classic", min_length=1, max_length=32)
+
+    @field_validator("title")
+    @classmethod
+    def validate_resume_title(cls, value: str) -> str:
+        """校验简历名称不得为纯空白字符。"""
+        return _ensure_non_blank(value, "简历名称")
+
+    @field_validator("job_category")
+    @classmethod
+    def validate_job_category(cls, value: str) -> str:
+        """校验岗位分类不得为纯空白字符。"""
+        return _ensure_non_blank(value, "岗位分类")
 
 
 class ResumeItemUpsert(BaseModel):
@@ -206,3 +240,7 @@ class RedactionResultOut(BaseModel):
     export_payload: str
     total_hits: int
     matches: list[RedactionMatchOut]
+
+    def has_unredacted_pii(self) -> bool:
+        """审计脱敏后文本是否仍残留手机号、邮箱、身份证号或个人链接等明文 PII。"""
+        return any(pattern.search(self.redacted_markdown) for pattern in PII_AUDIT_PATTERNS)
