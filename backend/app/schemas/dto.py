@@ -70,6 +70,23 @@ class ProfileDTO(BaseModel):
     location: str = Field(default="", max_length=64)
     links: list[LinkItem] = Field(default_factory=list, max_length=5)
     summary: str = Field(default="", max_length=1000)
+    avatar_data_url: str = Field(default="", max_length=500000)
+
+    @field_validator("avatar_data_url")
+    @classmethod
+    def validate_avatar_data_url(cls, value: str) -> str:
+        """校验头像仅允许为空或安全的 Base64 图片 Data URL（防脚本注入）。"""
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        allowed_prefixes = (
+            "data:image/jpeg;base64,",
+            "data:image/png;base64,",
+            "data:image/webp;base64,",
+        )
+        if not cleaned.startswith(allowed_prefixes):
+            raise ValueError("证件照仅支持 JPEG / PNG / WebP 图片格式")
+        return cleaned
 
 
 class ExperienceCreate(BaseModel):

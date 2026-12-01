@@ -288,6 +288,7 @@ class ResumeService:
             location=profile_entity.location,
             links=[LinkItem(**item) for item in raw_links],
             summary=profile_entity.summary,
+            avatar_data_url=profile_entity.avatar_data_url or "",
         )
 
         raw_order = json.loads(resume.section_order_json or DEFAULT_SECTION_ORDER_JSON)

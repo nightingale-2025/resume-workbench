@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
-import { Plus, Trash2, X } from 'lucide-vue-next'
+import { reactive, ref, watch } from 'vue'
+import { Plus, Trash2, Upload, UserRound, X } from 'lucide-vue-next'
 import type { UserProfile } from '../types/resume'
 
 const props = defineProps<{
@@ -13,6 +13,9 @@ const emit = defineEmits<{
   (e: 'save', payload: UserProfile): void
 }>()
 
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const photoError = ref('')
+
 const form = reactive<UserProfile>({
   name: '',
   phone: '',
@@ -20,17 +23,20 @@ const form = reactive<UserProfile>({
   location: '',
   links: [],
   summary: '',
+  avatar_data_url: '',
 })
 
 watch(
   () => props.open,
   (isOpen) => {
     if (!isOpen) return
+    photoError.value = ''
     form.name = props.profile.name
     form.phone = props.profile.phone
     form.email = props.profile.email
     form.location = props.profile.location
     form.summary = props.profile.summary
+    form.avatar_data_url = props.profile.avatar_data_url || ''
     form.links = props.profile.links.map((l) => ({ ...l }))
   },
   { immediate: true }
@@ -45,6 +51,58 @@ function removeLink(idx: number) {
   form.links.splice(idx, 1)
 }
 
+function triggerPhotoPick() {
+  fileInputRef.value?.click()
+}
+
+/**
+ * 在浏览器本地将用户上传的证件照等比缩放为轻量 JPEG（最大 320x420），
+ * 既保证 A4 清晰度又控制本地数据库体积。
+ */
+function handlePhotoFileChange(event: Event) {
+  photoError.value = ''
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    photoError.value = '仅支持 JPG / PNG / WebP 格式图片'
+    input.value = ''
+    return
+  }
+
+  const reader = new FileReader()
+  reader.onload = () => {
+    const img = new Image()
+    img.onload = () => {
+      const maxW = 320
+      const maxH = 420
+      const ratio = Math.min(maxW / img.width, maxH / img.height, 1)
+      const w = Math.max(1, Math.round(img.width * ratio))
+      const h = Math.max(1, Math.round(img.height * ratio))
+
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        form.avatar_data_url = String(reader.result || '')
+        return
+      }
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(img, 0, 0, w, h)
+      form.avatar_data_url = canvas.toDataURL('image/jpeg', 0.88)
+    }
+    img.src = String(reader.result || '')
+  }
+  reader.readAsDataURL(file)
+  input.value = ''
+}
+
+function clearPhoto() {
+  form.avatar_data_url = ''
+}
+
 function handleSubmit() {
   emit('save', {
     name: form.name,
@@ -52,6 +110,7 @@ function handleSubmit() {
     email: form.email,
     location: form.location,
     summary: form.summary,
+    avatar_data_url: form.avatar_data_url || '',
     links: form.links.filter((l) => l.label.trim() && l.url.trim()),
   })
 }
@@ -67,7 +126,49 @@ function handleSubmit() {
         </button>
       </div>
 
-      <form class="p-5 space-y-3.5 text-sm" @submit.prevent="handleSubmit">
+      <form class="p-5 space-y-3.5 text-sm max-h-[82vh] overflow-y-auto" @submit.prevent="handleSubmit">
+        <!-- 证件照上传与预览 -->
+        <div class="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div class="h-20 w-16 shrink-0 overflow-hidden rounded-md border border-slate-300 bg-white flex items-center justify-center text-slate-400">
+            <img
+              v-if="form.avatar_data_url"
+              :src="form.avatar_data_url"
+              alt="证件照预览"
+              class="h-full w-full object-cover"
+            />
+            <UserRound v-else class="h-7 w-7 opacity-50" />
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <div class="text-xs font-semibold text-slate-800">个人证件照（仅本地存储，脱敏导出给 AI 时不包含照片）</div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                @click="triggerPhotoPick"
+              >
+                <Upload class="h-3.5 w-3.5" /> 上传本地照片
+              </button>
+              <button
+                v-if="form.avatar_data_url"
+                type="button"
+                class="rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"
+                @click="clearPhoto"
+              >
+                清除照片
+              </button>
+            </div>
+            <p v-if="photoError" class="text-[11px] text-rose-600">{{ photoError }}</p>
+            <p v-else class="text-[11px] text-slate-500">支持 JPG/PNG/WebP，浏览器自动本地压缩，适配全部 6 套模板。</p>
+          </div>
+          <input
+            ref="fileInputRef"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="hidden"
+            @change="handlePhotoFileChange"
+          />
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">姓名</label>

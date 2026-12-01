@@ -126,6 +126,7 @@ export interface UserProfile {
   location: string
   links: LinkItem[]
   summary: string
+  avatar_data_url?: string
 }
 
 export interface Experience {

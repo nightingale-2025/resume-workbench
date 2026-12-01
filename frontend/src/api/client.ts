@@ -38,6 +38,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   seedDemo: () => request<{ experiences: number; resumes: number }>('/api/seed-demo', { method: 'POST' }),
   exportBackup: () => request<Record<string, unknown>>('/api/backup/export'),
+  importBackup: (bundle: unknown) =>
+    request<{ experiences: number; resumes: number; redaction_rules: number }>('/api/backup/import', {
+      method: 'POST',
+      body: JSON.stringify(bundle),
+    }),
 
   getProfile: () => request<UserProfile>('/api/profile'),
   updateProfile: (payload: UserProfile) =>
