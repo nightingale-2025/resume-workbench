@@ -30,6 +30,7 @@ def _to_profile_dto(entity: UserProfile) -> ProfileDTO:
         location=entity.location,
         links=[LinkItem(**item) for item in raw_links],
         summary=entity.summary,
+        avatar_data_url=entity.avatar_data_url or "",
     )
 
 
@@ -78,6 +79,7 @@ class ProfileService:
             [link.model_dump() for link in payload.links], ensure_ascii=False
         )
         entity.summary = payload.summary
+        entity.avatar_data_url = payload.avatar_data_url
 
         self._db.commit()
         self._db.refresh(entity)

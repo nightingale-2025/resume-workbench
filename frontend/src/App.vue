@@ -12,7 +12,10 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Upload,
   User,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-vue-next'
 import { api } from './api/client'
 import ExperienceModal from './components/ExperienceModal.vue'
@@ -72,6 +75,20 @@ const newResumeForm = reactive({
   job_category: '后端开发',
   template_id: 'modern',
 })
+
+// 重命名/修改岗位弹窗
+const showEditResumeModal = ref(false)
+const editResumeForm = reactive({
+  title: '',
+  job_category: '',
+})
+
+// 整库 JSON 备份导入文件选择
+const backupFileInputRef = ref<HTMLInputElement | null>(null)
+
+// 画布预览缩放比例（适配不同分辨率屏幕与教室投影仪）
+const canvasZoom = ref(0.95)
+const ZOOM_STEPS = [0.75, 0.85, 0.95, 1.0, 1.1]
 
 // 单条经历局部覆写编辑弹窗
 const overrideTarget = ref<MergedResumeItem | null>(null)
@@ -180,6 +197,61 @@ async function handleExportBackup() {
   } catch (err) {
     notify(err instanceof Error ? err.message : '导出备份失败', 'err')
   }
+}
+
+async function handleImportBackupFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const parsed = JSON.parse(await file.text())
+    if (
+      !window.confirm(
+        '从 JSON 备份恢复将覆盖当前本地数据库中的所有经历、简历版本与脱敏规则，确认继续吗？'
+      )
+    ) {
+      return
+    }
+    const res = await api.importBackup(parsed)
+    await loadAll()
+    notify(
+      `备份恢复成功：${res.experiences} 条经历、${res.resumes} 份简历、${res.redaction_rules} 条规则`
+    )
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '导入备份 JSON 失败，请检查文件格式', 'err')
+  } finally {
+    input.value = ''
+  }
+}
+
+function openEditResumeModal() {
+  if (!currentResume.value) return
+  editResumeForm.title = currentResume.value.resume_title
+  editResumeForm.job_category = currentResume.value.job_category
+  showEditResumeModal.value = true
+}
+
+async function handleSaveResumeMeta() {
+  if (!currentResume.value || !editResumeForm.title.trim() || !editResumeForm.job_category.trim()) {
+    return
+  }
+  try {
+    currentResume.value = await api.updateResume(currentResume.value.resume_id, {
+      title: editResumeForm.title.trim(),
+      job_category: editResumeForm.job_category.trim(),
+    })
+    showEditResumeModal.value = false
+    await refreshResumes(currentResume.value.resume_id)
+    notify('简历名称与目标岗位已更新')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '更新简历信息失败', 'err')
+  }
+}
+
+function stepZoom(delta: -1 | 1) {
+  const idx = ZOOM_STEPS.findIndex((z) => Math.abs(z - canvasZoom.value) < 0.01)
+  const nextIdx = Math.min(ZOOM_STEPS.length - 1, Math.max(0, (idx === -1 ? 2 : idx) + delta))
+  canvasZoom.value = ZOOM_STEPS[nextIdx]
 }
 
 async function handleSaveProfile(payload: UserProfile) {
@@ -572,6 +644,15 @@ function handlePrintPdf() {
           <button
             v-if="currentResume"
             type="button"
+            class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            title="重命名简历或修改目标岗位"
+            @click="openEditResumeModal"
+          >
+            <Pencil class="h-3.5 w-3.5" />
+          </button>
+          <button
+            v-if="currentResume"
+            type="button"
             class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
             title="一键克隆当前简历"
             @click="handleDuplicateResume"
@@ -610,10 +691,26 @@ function handlePrintPdf() {
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          title="导出整库 JSON 备份"
           @click="handleExportBackup"
         >
-          <Download class="h-3.5 w-3.5" /> 备份JSON
+          <Download class="h-3.5 w-3.5" /> 备份
         </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          title="从 JSON 备份文件全量恢复数据"
+          @click="backupFileInputRef?.click()"
+        >
+          <Upload class="h-3.5 w-3.5" /> 恢复
+        </button>
+        <input
+          ref="backupFileInputRef"
+          type="file"
+          accept="application/json,.json"
+          class="hidden"
+          @change="handleImportBackupFile"
+        />
         <button
           type="button"
           :disabled="!currentResume"
@@ -784,10 +881,41 @@ function handlePrintPdf() {
       </aside>
 
       <!-- 中栏：A4 实时交互简历画布 -->
-      <main class="overflow-y-auto p-6 bg-slate-200/70 max-h-[calc(100vh-56px)] print-canvas-wrapper">
+      <main class="overflow-auto p-5 bg-slate-200/70 max-h-[calc(100vh-56px)] print-canvas-wrapper">
+        <div v-if="currentResume" class="no-print mb-3 flex items-center justify-center gap-2">
+          <div class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white/95 px-2.5 py-1 text-xs text-slate-700 shadow-xs">
+            <button
+              type="button"
+              class="p-0.5 text-slate-500 hover:text-slate-900"
+              title="缩小画布"
+              @click="stepZoom(-1)"
+            >
+              <ZoomOut class="h-3.5 w-3.5" />
+            </button>
+            <span class="w-11 text-center font-mono text-[11px]">
+              {{ Math.round(canvasZoom * 100) }}%
+            </span>
+            <button
+              type="button"
+              class="p-0.5 text-slate-500 hover:text-slate-900"
+              title="放大画布"
+              @click="stepZoom(1)"
+            >
+              <ZoomIn class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              class="ml-1 border-l border-slate-200 pl-2 text-[11px] text-blue-600 hover:text-blue-700"
+              @click="canvasZoom = 1"
+            >
+              100%
+            </button>
+          </div>
+        </div>
         <ResumeCanvas
           v-if="currentResume"
           :resume="currentResume"
+          :zoom="canvasZoom"
           @drop-experience="addExperienceToResume"
           @remove-item="removeExperienceFromResume"
           @reorder-item="reorderItemInSection"
@@ -1003,6 +1131,49 @@ function handlePrintPdf() {
               class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
             >
               创建
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 重命名 / 修改岗位分类弹窗 -->
+    <div
+      v-if="showEditResumeModal"
+      class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+    >
+      <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl space-y-4">
+        <h3 class="font-semibold text-slate-900">编辑简历名称与目标岗位</h3>
+        <form class="space-y-3 text-sm" @submit.prevent="handleSaveResumeMeta">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">简历版本名称 *</label>
+            <input
+              v-model="editResumeForm.title"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">目标岗位分类 *</label>
+            <input
+              v-model="editResumeForm.job_category"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              class="rounded-lg border border-slate-300 px-4 py-2 text-xs"
+              @click="showEditResumeModal = false"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              保存修改
             </button>
           </div>
         </form>

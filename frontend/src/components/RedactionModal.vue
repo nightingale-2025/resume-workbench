@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { Check, Copy, Download, Plus, ShieldCheck, ShieldAlert, Trash2, X } from 'lucide-vue-next'
+import { Check, Copy, Download, FileUp, Plus, ShieldCheck, ShieldAlert, Trash2, X } from 'lucide-vue-next'
 import type { RedactionRule, RedactionRulePayload, ResumeDetail } from '../types/resume'
 import { AI_PROMPT_PRESETS, runLocalRedaction } from '../utils/redactionEngine'
 
@@ -37,6 +37,8 @@ const newRule = reactive<RedactionRulePayload>({
 
 const copied = ref(false)
 const copyFallbackRef = ref<HTMLTextAreaElement | null>(null)
+const packInputRef = ref<HTMLInputElement | null>(null)
+const packMessage = ref('')
 
 const result = computed(() => {
   if (!props.resume) return null
@@ -56,6 +58,7 @@ function handleAddRule() {
 }
 
 function handleImportSampleCommunityPack() {
+  packMessage.value = ''
   emit('import-community-pack', [
     {
       name: '高校实验室房间号',
@@ -72,6 +75,47 @@ function handleImportSampleCommunityPack() {
       enabled: true,
     },
   ])
+}
+
+function handleExportRulePack() {
+  const payload = {
+    pack_name: 'resume-workbench-community-rules',
+    schema_version: '1.0',
+    rules: props.rules.map(({ name, pattern, replacement, match_type, enabled }) => ({
+      name,
+      pattern,
+      replacement,
+      match_type,
+      enabled,
+    })),
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `redaction-rule-pack-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+async function handleRulePackFileChange(e: Event) {
+  packMessage.value = ''
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const parsed = JSON.parse(await file.text())
+    const list = Array.isArray(parsed) ? parsed : parsed?.rules
+    if (!Array.isArray(list) || list.length === 0) {
+      packMessage.value = '规则包 JSON 须包含非空的 rules 数组'
+      return
+    }
+    emit('import-community-pack', list as RedactionRulePayload[])
+  } catch {
+    packMessage.value = '无法解析该 JSON 文件，请确认格式正确'
+  } finally {
+    input.value = ''
+  }
 }
 
 async function copyExportPayload() {
@@ -170,18 +214,44 @@ async function copyExportPayload() {
           </div>
 
           <div class="lg:col-span-7 rounded-xl border border-slate-200 p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
                 自定义敏感词典与社区规则包（{{ rules.length }} 条）
               </h4>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
-                @click="handleImportSampleCommunityPack"
-              >
-                <Download class="h-3.5 w-3.5" /> 导入示例社区规则包（幂等）
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                  title="从本地导入社区分享的 JSON 脱敏规则包"
+                  @click="packInputRef?.click()"
+                >
+                  <FileUp class="h-3.5 w-3.5" /> 导入 JSON 包
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                  title="导出当前词典为可分享社区规则包 JSON"
+                  @click="handleExportRulePack"
+                >
+                  <Download class="h-3.5 w-3.5" /> 导出规则包
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                  @click="handleImportSampleCommunityPack"
+                >
+                  示例包
+                </button>
+              </div>
+              <input
+                ref="packInputRef"
+                type="file"
+                accept="application/json,.json"
+                class="hidden"
+                @change="handleRulePackFileChange"
+              />
             </div>
+            <p v-if="packMessage" class="text-[11px] text-rose-600">{{ packMessage }}</p>
 
             <div class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
               <div

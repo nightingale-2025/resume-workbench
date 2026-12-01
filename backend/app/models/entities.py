@@ -37,6 +37,7 @@ class UserProfile(Base):
     location: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     links_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    avatar_data_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
     )

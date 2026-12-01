@@ -332,3 +332,50 @@ def test_it07_seed_demo_idempotency_and_backup_export(api_client: TestClient) ->
     assert len(payload["experiences"]) == 6
     assert len(payload["resumes"]) == 2
     assert len(payload["redaction_rules"]) == 2
+
+
+def test_it08_avatar_upload_and_backup_import_restore_roundtrip(api_client: TestClient) -> None:
+    """IT-08：验证证件照安全校验与持久化，以及整库 JSON 备份导出/恢复导入事务闭环（FR-20）。"""
+    api_client.post("/api/seed-demo")
+
+    # 非法脚本协议头像应被拒绝
+    bad_avatar = api_client.put(
+        "/api/profile",
+        json={"name": "林清风", "avatar_data_url": "javascript:alert(1)"},
+    )
+    assert bad_avatar.status_code == 422
+
+    # 合法 Base64 PNG Data URL 应持久化并在简历接口返回
+    tiny_png = (
+        "data:image/png;base64,"
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+    )
+    ok_avatar = api_client.put(
+        "/api/profile",
+        json={"name": "林清风", "phone": "13800138000", "avatar_data_url": tiny_png},
+    )
+    assert ok_avatar.status_code == 200
+    assert ok_avatar.json()["avatar_data_url"] == tiny_png
+
+    # 导出整库快照
+    exported = api_client.get("/api/backup/export").json()
+
+    # 拒绝不支持版本的备份包且不破坏原数据
+    bad_backup = api_client.post(
+        "/api/backup/import", json={**exported, "schema_version": "9.9"}
+    )
+    assert bad_backup.status_code == 422
+    assert len(api_client.get("/api/experiences").json()) == 6
+
+    # 删除全部经历后再通过备份包完整恢复
+    for exp in api_client.get("/api/experiences").json():
+        api_client.delete(f"/api/experiences/{exp['id']}")
+    assert len(api_client.get("/api/experiences").json()) == 0
+
+    restored = api_client.post("/api/backup/import", json=exported)
+    assert restored.status_code == 200
+    assert restored.json() == {"experiences": 6, "resumes": 2, "redaction_rules": 2}
+    assert api_client.get("/api/profile").json()["avatar_data_url"] == tiny_png
+    restored_resumes = api_client.get("/api/resumes").json()
+    assert len(restored_resumes) == 2
+    assert any(r["item_count"] == 6 for r in restored_resumes)
