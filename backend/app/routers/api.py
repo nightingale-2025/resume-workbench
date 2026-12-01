@@ -20,6 +20,7 @@ from app.schemas.dto import (
     ResumeItemUpsert,
     ResumeRenderDTO,
 )
+from app.services.backup_service import BackupBundle, BackupService
 from app.services.experience_service import ExperienceService
 from app.services.profile_service import ProfileService
 from app.services.redaction_rule_service import (
@@ -255,21 +256,14 @@ def delete_redaction_rule(rule_id: int, db: Session = Depends(get_db)) -> Respon
 
 @router.get("/backup/export")
 def export_backup(db: Session = Depends(get_db)) -> dict:
-    """API-20：导出整库 JSON 备份快照（基础信息、经历母库、简历版本与脱敏词典）。"""
-    profile = ProfileService(db).get_profile().model_dump()
-    experiences = [item.model_dump() for item in ExperienceService(db).list_experiences()]
-    resume_svc = ResumeService(db)
-    resumes = [
-        resume_svc.build_render_dto(r["id"]).model_dump() for r in resume_svc.list_resumes()
-    ]
-    rules = [r.model_dump() for r in RedactionRuleService(db).list_rules()]
-    return {
-        "schema_version": "1.0",
-        "profile": profile,
-        "experiences": experiences,
-        "resumes": resumes,
-        "redaction_rules": rules,
-    }
+    """API-20a：导出整库 JSON 备份快照（基础信息、经历母库、简历版本与脱敏词典）。"""
+    return BackupService(db).export_bundle()
+
+
+@router.post("/backup/import")
+def import_backup(payload: BackupBundle, db: Session = Depends(get_db)) -> dict[str, int]:
+    """API-20b：事务校验并从 JSON 备份快照全量恢复数据库（FR-20）。"""
+    return BackupService(db).import_bundle(payload)
 
 
 @router.post("/seed-demo", status_code=status.HTTP_201_CREATED)

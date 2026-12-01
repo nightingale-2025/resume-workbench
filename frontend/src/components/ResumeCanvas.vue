@@ -26,6 +26,7 @@ import {
 
 const props = defineProps<{
   resume: ResumeDetail
+  zoom?: number
 }>()
 
 const emit = defineEmits<{
@@ -70,6 +71,8 @@ onBeforeUnmount(() => {
 const tpl = computed(() => props.resume.template_id || 'capsule')
 const primaryColor = computed(() => props.resume.theme_config?.primaryColor || '#546e8f')
 const showPhoto = computed(() => props.resume.theme_config?.showPhoto !== false)
+const zoomScale = computed(() => props.zoom ?? 1)
+const avatarUrl = computed(() => props.resume.profile.avatar_data_url || '')
 
 const fontScaleClass = computed(() => {
   const scale = props.resume.theme_config?.fontSizeScale || 'normal'
@@ -175,14 +178,15 @@ function onItemDragEnd() {
       </span>
     </div>
 
-    <!-- A4 简历画布 -->
+    <!-- A4 简历画布（支持屏幕缩放，打印时自动还原 100% 标准 A4） -->
     <div
       ref="sheetRef"
-      class="a4-sheet relative w-[210mm] min-h-[297mm] bg-white shadow-lg border transition-all overflow-hidden flex flex-col"
+      class="a4-sheet relative w-[210mm] min-h-[297mm] bg-white shadow-lg border transition-all overflow-hidden flex flex-col origin-top"
       :class="[
         fontScaleClass,
         isDragOverCanvas ? 'border-blue-500 ring-4 ring-blue-100' : 'border-slate-200',
       ]"
+      :style="zoomScale !== 1 ? { transform: `scale(${zoomScale})` } : undefined"
       @dragover="onCanvasDragOver"
       @dragleave="onCanvasDragLeave"
       @drop="onCanvasDrop"
@@ -288,10 +292,13 @@ function onItemDragEnd() {
           >
             <div
               v-if="showPhoto"
-              class="w-[24mm] h-[31mm] shrink-0 rounded-xs border-2 border-white shadow-md bg-slate-100 flex flex-col items-center justify-center text-slate-400 z-10 -mb-8"
+              class="w-[24mm] h-[31mm] shrink-0 overflow-hidden rounded-xs border-2 border-white shadow-md bg-slate-100 flex flex-col items-center justify-center text-slate-400 z-10 -mb-8"
             >
-              <UserRound class="h-8 w-8 opacity-50" />
-              <span class="text-[10px] mt-1">证件照</span>
+              <img v-if="avatarUrl" :src="avatarUrl" alt="证件照" class="h-full w-full object-cover" />
+              <template v-else>
+                <UserRound class="h-8 w-8 opacity-50" />
+                <span class="text-[10px] mt-1">证件照</span>
+              </template>
             </div>
             <div class="pb-1">
               <h1 class="text-2xl font-bold tracking-wider" :style="{ color: primaryColor }">
@@ -340,10 +347,13 @@ function onItemDragEnd() {
         >
           <div
             v-if="showPhoto"
-            class="w-[24mm] h-[30mm] shrink-0 border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
+            class="w-[24mm] h-[30mm] shrink-0 overflow-hidden border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
           >
-            <UserRound class="h-8 w-8 opacity-50" />
-            <span class="text-[10px] mt-1">证件照</span>
+            <img v-if="avatarUrl" :src="avatarUrl" alt="证件照" class="h-full w-full object-cover" />
+            <template v-else>
+              <UserRound class="h-8 w-8 opacity-50" />
+              <span class="text-[10px] mt-1">证件照</span>
+            </template>
           </div>
           <div class="flex-1 space-y-3">
             <div
@@ -409,10 +419,13 @@ function onItemDragEnd() {
           <div class="flex items-start gap-6">
             <div
               v-if="showPhoto"
-              class="w-[23mm] h-[29mm] shrink-0 border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
+              class="w-[23mm] h-[29mm] shrink-0 overflow-hidden border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
             >
-              <UserRound class="h-7 w-7 opacity-50" />
-              <span class="text-[10px] mt-1">证件照</span>
+              <img v-if="avatarUrl" :src="avatarUrl" alt="证件照" class="h-full w-full object-cover" />
+              <template v-else>
+                <UserRound class="h-7 w-7 opacity-50" />
+                <span class="text-[10px] mt-1">证件照</span>
+              </template>
             </div>
             <div class="flex-1 space-y-3">
               <div class="flex items-center justify-between">
@@ -528,10 +541,13 @@ function onItemDragEnd() {
             </div>
             <div
               v-if="showPhoto"
-              class="w-[23mm] h-[29mm] shrink-0 border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
+              class="w-[23mm] h-[29mm] shrink-0 overflow-hidden border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400"
             >
-              <UserRound class="h-7 w-7 opacity-50" />
-              <span class="text-[10px] mt-1">证件照</span>
+              <img v-if="avatarUrl" :src="avatarUrl" alt="证件照" class="h-full w-full object-cover" />
+              <template v-else>
+                <UserRound class="h-7 w-7 opacity-50" />
+                <span class="text-[10px] mt-1">证件照</span>
+              </template>
             </div>
           </div>
         </section>

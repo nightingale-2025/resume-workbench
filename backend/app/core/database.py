@@ -4,7 +4,7 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "resume_workbench.db"
@@ -46,10 +46,24 @@ def create_session_factory(engine: Engine) -> sessionmaker[Session]:
 
 
 def init_db(engine: Engine) -> None:
-    """创建所有已注册的 ORM 数据表。"""
+    """创建所有已注册的 ORM 数据表，并对已有 SQLite 库执行轻量兼容列迁移。"""
     import app.models.entities  # noqa: F401 - 确保实体元数据已注册
 
     Base.metadata.create_all(bind=engine)
+
+    if engine.dialect.name == "sqlite":
+        with engine.begin() as conn:
+            cols = {
+                row[1]
+                for row in conn.execute(text("PRAGMA table_info(user_profile)")).fetchall()
+            }
+            if "avatar_data_url" not in cols:
+                conn.execute(
+                    text(
+                        "ALTER TABLE user_profile "
+                        "ADD COLUMN avatar_data_url TEXT NOT NULL DEFAULT ''"
+                    )
+                )
 
 
 def get_session_generator(
