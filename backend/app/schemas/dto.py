@@ -198,6 +198,8 @@ class MergedResumeItemOut(BaseModel):
     sort_order: int
     display_title: str
     display_content_md: str
+    override_title: str | None = None
+    override_content_md: str | None = None
     organization: str
     role: str
     start_date: str
@@ -284,7 +286,10 @@ class RedactionResultOut(BaseModel):
     export_payload: str
     total_hits: int
     matches: list[RedactionMatchOut]
+    residual_profile_fields: list[str] = Field(default_factory=list)
 
     def has_unredacted_pii(self) -> bool:
         """审计脱敏后文本是否仍残留手机号、邮箱、身份证号或个人链接等明文 PII。"""
-        return any(pattern.search(self.redacted_markdown) for pattern in PII_AUDIT_PATTERNS)
+        return bool(self.residual_profile_fields) or any(
+            pattern.search(self.export_payload) for pattern in PII_AUDIT_PATTERNS
+        )

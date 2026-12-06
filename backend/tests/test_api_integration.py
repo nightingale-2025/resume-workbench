@@ -379,3 +379,74 @@ def test_it08_avatar_upload_and_backup_import_restore_roundtrip(api_client: Test
     restored_resumes = api_client.get("/api/resumes").json()
     assert len(restored_resumes) == 2
     assert any(r["item_count"] == 6 for r in restored_resumes)
+
+
+def test_incomplete_backup_is_rejected_before_replacing_data(api_client: TestClient) -> None:
+    api_client.post("/api/seed-demo")
+    before = api_client.get("/api/backup/export").json()
+    for key in ("experiences", "resumes", "redaction_rules"):
+        incomplete = {k: v for k, v in before.items() if k != key}
+        assert api_client.post("/api/backup/import", json=incomplete).status_code == 422
+    missing_items = api_client.get("/api/backup/export").json()
+    del missing_items["resumes"][0]["items"]
+    assert api_client.post("/api/backup/import", json=missing_items).status_code == 422
+    broken = api_client.get("/api/backup/export").json()
+    broken["resumes"][0]["items"][0]["experience_id"] = 9999
+    assert api_client.post("/api/backup/import", json=broken).status_code == 422
+    assert api_client.get("/api/backup/export").json() == before
+
+    empty = {**before, "experiences": [], "resumes": [], "redaction_rules": []}
+    assert api_client.post("/api/backup/import", json=empty).status_code == 200
+    assert api_client.get("/api/backup/export").json() == empty
+
+
+@pytest.mark.parametrize("legacy_sections", [False, True], ids=["items", "v1-sections"])
+def test_backup_preserves_field_level_inheritance(
+    api_client: TestClient, legacy_sections: bool
+) -> None:
+    pool = []
+    for title in ("项目甲", "项目乙"):
+        exp = {
+            "category": "project", "title": title, "start_date": "2026-09", "content_md": "原正文",
+        }
+        pool.append(api_client.post("/api/experiences", json=exp).json())
+    resume = api_client.post("/api/resumes", json={"title": "岗位版本"}).json()
+    items = [
+        {"experience_id": pool[0]["id"], "sort_order": 0, "override_title": "岗位标题"},
+        {"experience_id": pool[1]["id"], "sort_order": 1, "override_content_md": "岗位正文"},
+    ]
+    detail = api_client.put(f"/api/resumes/{resume['resume_id']}/items", json={"items": items})
+    assert detail.status_code == 200
+    snap = api_client.get("/api/backup/export").json()
+    assert snap["resumes"][0]["items"] == [
+        {**items[0], "override_content_md": None}, {**items[1], "override_title": None},
+    ]
+    if legacy_sections:
+        legacy = detail.json()
+        for item in legacy["sections"]["project"]:
+            del item["override_title"], item["override_content_md"]
+        snap["resumes"] = [legacy]
+
+    assert api_client.post("/api/backup/import", json=snap).status_code == 200
+    for exp in api_client.get("/api/experiences").json():
+        change = {**exp, "title": exp["title"] + "新版", "content_md": "母库新正文"}
+        assert api_client.put(f"/api/experiences/{exp['id']}", json=change).status_code == 200
+    restored_id = api_client.get("/api/resumes").json()[0]["id"]
+    cloned_id = api_client.post(f"/api/resumes/{restored_id}/duplicate").json()["resume_id"]
+    for version_id in (restored_id, cloned_id):
+        sections = api_client.get(f"/api/resumes/{version_id}").json()["sections"]
+        displayed = [(i["display_title"], i["display_content_md"]) for i in sections["project"]]
+        assert displayed == [("岗位标题", "母库新正文"), ("项目乙新版", "岗位正文")]
+
+
+def test_backup_keeps_items_outside_a_partial_section_order(api_client: TestClient) -> None:
+    api_client.post("/api/seed-demo")
+    snapshot = api_client.get("/api/backup/export").json()
+    source = snapshot["resumes"][0]
+    source["section_order"] = ["education"]
+    assert api_client.post("/api/backup/import", json=snapshot).status_code == 200
+
+    exported = api_client.get("/api/backup/export").json()
+    restored = next(r for r in exported["resumes"] if r["resume_title"] == source["resume_title"])
+    assert restored["section_order"][0] == "education"
+    assert len(restored["items"]) == len(source["items"]) > 1

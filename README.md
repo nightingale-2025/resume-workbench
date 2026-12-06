@@ -12,7 +12,7 @@
 2. **结构化简历模板与 A4 PDF 导出**：内置 3 套风格鲜明的结构化模板（经典单栏 / 技术极简风 / 侧边双栏），数据与排版彻底解耦；支持主题色/字号/页边距微调、A4 单页溢出自动预警与 `@media print` 高清文字可选中 PDF 导出。
 3. **拖拽式简历工作台与局部覆写**：左库右画布拖拽加入（防重复拦截）、画布内拖拽重排条目、调整板块顺序、支持单岗位简历局部覆写（Override）及一键恢复同步母库。
 4. **多岗位版本管理**：支持按求职岗位分类创建、筛选、一键克隆与独立删除多份简历（绝不误删母库原经历）。
-5. **纯浏览器本地隐私脱敏与 AI 协作导出**：在浏览器本地安全沙箱执行三阶段 PII 脱敏管道（显式个人信息 → 内置正则 → 自定义词典与幂等导入社区规则包），零外部网络传输；提供原文/脱敏并排高亮对比、零 PII 残留审计及 4 套 AI 润色 Prompt 模板一键复制。
+5. **本地隐私脱敏与 AI 协作导出**支持在浏览器内生成脱敏稿，并排高亮个人资料、内置正则和自定义词典匹配的内容。复制前会检查待复制文本中的已知姓名、联系方式和常见敏感模式，有命中时提示对应字段。可附带 4 套 AI 润色 Prompt。
 
 ## 3. 技术栈
 
@@ -63,22 +63,32 @@ resume-workbench/
     └── lab10/                    # 实验 10：综合项目交付清单、3 分钟答辩演示脚本与 Q&A
 ```
 
-## 5. 快速启动与自动化测试
+## 5. 从空目录启动（Windows）
+
+准备 Git、Python 3.10 或更高版本（含 `venv` 和 `pip`），以及带 npm 的 Node.js 20.x 或 22 及以上版本。首次安装依赖需要联网。打开 PowerShell，在用于存放作业的空目录运行以下命令。
 
 ```powershell
-# 1. 一键启动完整前后端系统（推荐）
-.\start.ps1
-# 启动后浏览器访问：
-#   前端交互工作台：http://127.0.0.1:5173
-#   后端 Swagger 文档：http://127.0.0.1:8000/docs
+git clone https://github.com/nightingale-2025/resume-workbench.git
+cd resume-workbench
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
+```
 
-# 2. 后端编码规范检查 + 全部单元测试与 API 集成测试（含 97% 覆盖率报告）
+如果已下载并解压源码，在包含 `start.ps1` 的目录直接执行最后一行即可。`-ExecutionPolicy Bypass` 仅对本次 PowerShell 进程生效。
+
+脚本会创建 `backend/.venv`，安装 `backend/requirements.txt` 指定版本的后端依赖，再按 `frontend/package-lock.json` 执行 `npm ci`。再次启动会复用已安装的依赖。看到“工作台已就绪”后，打开[简历工作台](http://127.0.0.1:5173)，点击“加载演示数据”即可体验两份岗位简历。也可以查看 [API 文档](http://127.0.0.1:8000/docs)。
+
+演示期间保持终端打开，按 **Ctrl+C** 停止前后端。若提示端口被占用，先关闭占用 8000 或 5173 的服务再重试。个人数据保存在 `backend/resume_workbench.db`。
+
+## 6. 运行自动化检查
+
+首次启动完成后，在仓库根目录另开 PowerShell。
+
+```powershell
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\pytest.exe --cov=app --cov-report=term-missing --cov-report=html
 
-# 3. 前端本地脱敏引擎单元测试 + TypeScript 类型检查与生产构建
 cd ..\frontend
-npm run test
-npm run build
+npm.cmd test
+npm.cmd run build
 ```

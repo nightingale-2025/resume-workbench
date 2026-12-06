@@ -310,4 +310,7 @@ class LocalRedactionPipeline:
             export_payload=export_payload,
             total_hits=len(match_outs),
             matches=match_outs,
+            residual_profile_fields=sorted({
+                hit.rule_name for hit in ProfilePiiRule(dto.profile).scan(export_payload)
+            }),
         )
