@@ -85,6 +85,8 @@ try {
         Receive-Job -Job $jobs
         if (-not $ready) {
             try {
+                # 后端开始接收请求后再检查前端代理，避免正常冷启动产生代理报错。
+                $null = Invoke-RestMethod -UseBasicParsing -Uri 'http://127.0.0.1:8000/api/health' -TimeoutSec 2
                 $page = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5173/' -TimeoutSec 2
                 $health = Invoke-RestMethod -UseBasicParsing -Uri 'http://127.0.0.1:5173/api/health' -TimeoutSec 2
                 $ready = $page.Content.Contains('id="app"') -and $health.status -eq 'ok'
