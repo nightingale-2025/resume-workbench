@@ -393,6 +393,12 @@ def test_incomplete_backup_is_rejected_before_replacing_data(api_client: TestCli
     broken = api_client.get("/api/backup/export").json()
     broken["resumes"][0]["items"][0]["experience_id"] = 9999
     assert api_client.post("/api/backup/import", json=broken).status_code == 422
+    duplicate_exp = {**before, "experiences": [*before["experiences"], before["experiences"][0]]}
+    assert api_client.post("/api/backup/import", json=duplicate_exp).status_code == 422
+    duplicate_link = api_client.get("/api/backup/export").json()
+    items = duplicate_link["resumes"][0]["items"]
+    items.append(items[0])
+    assert api_client.post("/api/backup/import", json=duplicate_link).status_code == 422
     assert api_client.get("/api/backup/export").json() == before
 
     empty = {**before, "experiences": [], "resumes": [], "redaction_rules": []}
