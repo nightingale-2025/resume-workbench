@@ -10,12 +10,15 @@
           <mxGeometry x="220" y="12" width="640" height="30" as="geometry" />
         </mxCell>
 
-        <!-- 第 1 层：交互编排与本地导出模块 -->
+        <!-- 第 1 层：交互编排、本地导出与顶层外观协调模块 -->
         <mxCell id="m4" value="M4 拖拽式简历工作台模块&#xa;(WorkbenchComposer)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.6;" vertex="1" parent="1">
-          <mxGeometry x="175" y="65" width="235" height="68" as="geometry" />
+          <mxGeometry x="60" y="65" width="235" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="F1 备份与演示外观协调模块&#xa;(BackupService / SeedService - Facade)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fillColor=#FEF9C3;strokeColor=#CA8A04;strokeWidth=1.6;" vertex="1" parent="1">
+          <mxGeometry x="395" y="65" width="275" height="68" as="geometry" />
         </mxCell>
         <mxCell id="m6" value="M6 本地隐私脱敏与AI导出模块&#xa;(LocalRedactionEngine)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#D1FAE5;strokeColor=#047857;strokeWidth=1.6;" vertex="1" parent="1">
-          <mxGeometry x="615" y="65" width="245" height="68" as="geometry" />
+          <mxGeometry x="765" y="65" width="250" height="68" as="geometry" />
         </mxCell>
 
         <!-- 第 2 层：核心业务与策略模块 -->
@@ -43,8 +46,8 @@
         </mxCell>
 
         <!-- 无依赖解耦注释 -->
-        <mxCell id="note_m5" value="注：M5 仅依赖标准 ResumeRenderDTO，&#xa;与后端持久化层 S1 零耦合，便于社区扩展模板。" style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=11;align=left;spacingLeft=6;fillColor=#F8FAFC;strokeColor=#94A3B8;fontColor=#475569;" vertex="1" parent="1">
-          <mxGeometry x="35" y="355" width="210" height="68" as="geometry" />
+        <mxCell id="note_m5" value="注：M5 仅依赖标准 ResumeRenderDTO，&#xa;与后端持久化层 S1 零耦合；6套模板通过&#xa;ResumeSectionHeader 无侵入复用。" style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=11;align=left;spacingLeft=6;fillColor=#F8FAFC;strokeColor=#94A3B8;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="35" y="355" width="215" height="72" as="geometry" />
         </mxCell>
 
         <!-- 依赖连线（全为单向向下，零循环） -->
@@ -70,6 +73,20 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="d_m6_m7" value="加载规则词典" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#047857;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="m6" target="m7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 顶层外观协调模块 F1 向下编排核心域服务（无分层倒置） -->
+        <mxCell id="d_f1_m3" value="备份/初始化" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#CA8A04;strokeWidth=1.3;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="f1" target="m3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_f1_m1" value="读写档案" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#CA8A04;strokeWidth=1.3;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="f1" target="m1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_f1_m7" value="读写词典" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#CA8A04;strokeWidth=1.3;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="f1" target="m7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_m3_m1" value="复用 ProfileDTO" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#B45309;strokeWidth=1.3;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="m3" target="m1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
