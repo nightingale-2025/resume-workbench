@@ -16,7 +16,7 @@
         </mxCell>
 
         <!-- 一级核心用例（第 1 列） -->
-        <mxCell id="uc_profile" value="维护个人基础信息" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
+        <mxCell id="uc_profile" value="维护个人基础信息与证件照" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
           <mxGeometry x="235" y="85" width="180" height="56" as="geometry" />
         </mxCell>
         <mxCell id="uc_exp_pool" value="管理经历素材母库" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
@@ -90,14 +90,14 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- <<extend>> 关系（扩展用例 -> 基用例） -->
-        <mxCell id="rel_ext_1" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_cascade_clean" target="uc_exp_delete">
+        <!-- <<extend>> 关系（扩展用例 -> 基用例，含触发条件） -->
+        <mxCell id="rel_ext_1" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[被现有简历引用]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_cascade_clean" target="uc_exp_delete">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_ext_2" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_clone" target="uc_versions">
+        <mxCell id="rel_ext_2" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[基于已有版本复用]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_clone" target="uc_versions">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_ext_3" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_override" target="uc_drag">
+        <mxCell id="rel_ext_3" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[定向微调本岗表述]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_override" target="uc_drag">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

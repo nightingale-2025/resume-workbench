@@ -16,8 +16,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
+DEFAULT_TEMPLATE_ID = "capsule"
 DEFAULT_SECTION_ORDER_JSON = '["education","internship","project","research","award","skill"]'
-DEFAULT_THEME_CONFIG_JSON = '{"primaryColor":"#1d4ed8","fontSizeScale":"normal","pageMarginMm":14}'
+DEFAULT_THEME_CONFIG_JSON = (
+    '{"primaryColor":"#546e8f","fontSizeScale":"normal","pageMarginMm":14,"showPhoto":true}'
+)
 
 
 def _utc_now() -> datetime:
@@ -90,7 +93,9 @@ class Resume(Base):
     )
     title: Mapped[str] = mapped_column(String(100), nullable=False)
     job_category: Mapped[str] = mapped_column(String(64), nullable=False, default="通用")
-    template_id: Mapped[str] = mapped_column(String(32), nullable=False, default="classic")
+    template_id: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=DEFAULT_TEMPLATE_ID
+    )
     section_order_json: Mapped[str] = mapped_column(
         Text, nullable=False, default=DEFAULT_SECTION_ORDER_JSON
     )

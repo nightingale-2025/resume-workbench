@@ -19,33 +19,36 @@
         <mxCell id="actor_print" value="&amp;lt;&amp;lt;system&amp;gt;&amp;gt;&#xa;浏览器打印引擎" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;fontStyle=1;fillColor=#F1F5F9;strokeColor=#475569;" vertex="1" parent="1">
           <mxGeometry x="1060" y="65" width="42" height="78" as="geometry" />
         </mxCell>
-        <mxCell id="actor_plugin" value="&amp;lt;&amp;lt;external&amp;gt;&amp;gt;&#xa;社区模板/规则包" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;fontStyle=1;fillColor=#F1F5F9;strokeColor=#475569;" vertex="1" parent="1">
-          <mxGeometry x="1060" y="240" width="42" height="78" as="geometry" />
+        <mxCell id="actor_plugin" value="&amp;lt;&amp;lt;external&amp;gt;&amp;gt;&#xa;社区规则包/备份JSON" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=12;fontStyle=1;fillColor=#F1F5F9;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="265" width="42" height="78" as="geometry" />
         </mxCell>
 
         <!-- 一级核心用例（第 1 列） -->
         <mxCell id="uc_pdf" value="导出A4 PDF简历" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="220" y="75" width="185" height="56" as="geometry" />
+          <mxGeometry x="220" y="65" width="185" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="uc_template" value="切换与配置简历模板" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="220" y="200" width="185" height="56" as="geometry" />
+        <mxCell id="uc_template" value="切换6套模板与主题外观" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="220" y="185" width="185" height="54" as="geometry" />
         </mxCell>
         <mxCell id="uc_dict" value="管理自定义脱敏词典" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="220" y="340" width="185" height="56" as="geometry" />
+          <mxGeometry x="220" y="315" width="185" height="54" as="geometry" />
         </mxCell>
         <mxCell id="uc_redact" value="执行本地隐私脱敏导出" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="220" y="495" width="185" height="56" as="geometry" />
+          <mxGeometry x="220" y="455" width="185" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_backup" value="整库JSON备份与原子恢复" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="220" y="575" width="185" height="54" as="geometry" />
         </mxCell>
 
         <!-- 二级包含/扩展用例（第 2 列） -->
-        <mxCell id="uc_preview" value="实时渲染A4预览" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=1.2;" vertex="1" parent="1">
-          <mxGeometry x="535" y="135" width="185" height="52" as="geometry" />
+        <mxCell id="uc_preview" value="实时渲染A4缩放预览" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="535" y="125" width="185" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc_tpl_pkg" value="安装社区模板扩展" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.2;" vertex="1" parent="1">
-          <mxGeometry x="535" y="220" width="185" height="50" as="geometry" />
+        <mxCell id="uc_tpl_pkg" value="配置主题色/字号/照片框" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="535" y="205" width="185" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="uc_rule_pkg" value="导入社区正则规则包" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.2;" vertex="1" parent="1">
-          <mxGeometry x="535" y="295" width="185" height="50" as="geometry" />
+        <mxCell id="uc_rule_pkg" value="导入/导出社区规则包JSON" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="535" y="285" width="185" height="48" as="geometry" />
         </mxCell>
         <mxCell id="uc_regex_check" value="校验正则语法合法性" style="ellipse;whiteSpace=wrap;html=1;fontSize=12;fillColor=#ECFDF5;strokeColor=#047857;strokeWidth=1.2;" vertex="1" parent="1">
           <mxGeometry x="535" y="368" width="185" height="50" as="geometry" />
@@ -78,16 +81,24 @@
         <mxCell id="rel_u_red" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.4;" edge="1" parent="1" source="actor_user" target="uc_redact">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="rel_u_backup" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.4;" edge="1" parent="1" source="actor_user" target="uc_backup">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
 
         <!-- 次要外部参与者关联（右，零交叉路径） -->
         <mxCell id="rel_print_pdf" style="endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.3;" edge="1" parent="1" source="uc_pdf" target="actor_print">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_pkg_tpl" style="endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.3;" edge="1" parent="1" source="uc_tpl_pkg" target="actor_plugin">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_pkg_rule" style="endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.3;" edge="1" parent="1" source="uc_rule_pkg" target="actor_plugin">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_pkg_backup" style="endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.3;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="uc_backup" target="actor_plugin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="640" />
+              <mxPoint x="1081" y="640" />
+            </Array>
+          </mxGeometry>
         </mxCell>
 
         <!-- <<include>> 关系（基用例 -> 被包含用例） -->
@@ -107,17 +118,17 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- <<extend>> 关系（扩展用例 -> 基用例） -->
-        <mxCell id="rel_ext_ovf" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_overflow" target="uc_preview">
+        <!-- <<extend>> 关系（扩展用例 -> 基用例，含触发条件） -->
+        <mxCell id="rel_ext_ovf" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[高度 &amp;gt; 297mm]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_overflow" target="uc_preview">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_ext_tpl" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_tpl_pkg" target="uc_template">
+        <mxCell id="rel_ext_tpl" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[按需个性化微调]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_tpl_pkg" target="uc_template">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_ext_rule" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_rule_pkg" target="uc_dict">
+        <mxCell id="rel_ext_rule" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[导入/导出规则JSON]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_rule_pkg" target="uc_dict">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel_ext_prompt" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=11;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_prompt" target="uc_redact">
+        <mxCell id="rel_ext_prompt" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;&#xa;[勾选AI润色预设]" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#B45309;fontSize=10;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="uc_prompt" target="uc_redact">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

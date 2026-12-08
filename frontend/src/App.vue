@@ -19,9 +19,12 @@ import {
 } from 'lucide-vue-next'
 import { api } from './api/client'
 import ExperienceModal from './components/ExperienceModal.vue'
+import OverrideModal from './components/OverrideModal.vue'
 import ProfileModal from './components/ProfileModal.vue'
 import RedactionModal from './components/RedactionModal.vue'
 import ResumeCanvas from './components/ResumeCanvas.vue'
+import ResumeMetaModal from './components/ResumeMetaModal.vue'
+import ThemePanel from './components/ThemePanel.vue'
 import {
   ALL_CATEGORIES,
   CATEGORY_META,
@@ -77,7 +80,7 @@ const showNewResumeModal = ref(false)
 const newResumeForm = reactive({
   title: '',
   job_category: '后端开发',
-  template_id: 'modern',
+  template_id: 'capsule',
 })
 
 // 重命名/修改岗位弹窗
@@ -1019,123 +1022,14 @@ function handlePrintPdf() {
         </div>
       </main>
 
-      <!-- 右栏：模板与排版样式配置 -->
-      <aside class="no-print border-l border-slate-200 bg-white p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-56px)]">
-        <div>
-          <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5">
-            预设简历模板（{{ TEMPLATES.length }} 套）
-          </h2>
-          <div class="space-y-2">
-            <button
-              v-for="tpl in TEMPLATES"
-              :key="tpl.id"
-              type="button"
-              :disabled="!currentResume"
-              class="w-full text-left rounded-xl border p-2.5 transition-all"
-              :class="
-                currentResume?.template_id === tpl.id
-                  ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-100'
-                  : 'border-slate-200 hover:border-slate-300'
-              "
-              @click="switchTemplate(tpl)"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                  <span
-                    class="inline-block h-3 w-3 rounded-xs shrink-0"
-                    :style="{ backgroundColor: tpl.defaultColor }"
-                  />
-                  <span
-                    v-if="tpl.accentColor"
-                    class="inline-block h-3 w-1.5 rounded-xs shrink-0 -ml-1"
-                    :style="{ backgroundColor: tpl.accentColor }"
-                  />
-                  <span class="text-xs font-semibold text-slate-900">{{ tpl.name }}</span>
-                </div>
-                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
-                  {{ tpl.badge }}
-                </span>
-              </div>
-              <div class="text-[11px] text-slate-500 mt-1 leading-snug">{{ tpl.desc }}</div>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="currentResume" class="space-y-4 border-t border-slate-200 pt-4">
-          <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider">主题外观微调</h2>
-
-          <label class="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
-            <span>显示证件照占位框</span>
-            <input
-              type="checkbox"
-              :checked="currentResume.theme_config.showPhoto !== false"
-              class="rounded border-slate-300"
-              @change="updateTheme({ showPhoto: ($event.target as HTMLInputElement).checked })"
-            />
-          </label>
-
-          <div>
-            <label class="block text-xs text-slate-600 mb-1.5">主题主色调</label>
-            <div class="flex items-center gap-2">
-              <button
-                v-for="c in PRESET_COLORS"
-                :key="c.value"
-                type="button"
-                class="h-7 w-7 rounded-full border-2 transition-transform"
-                :style="{ backgroundColor: c.value }"
-                :class="
-                  currentResume.theme_config.primaryColor === c.value
-                    ? 'border-slate-900 scale-110'
-                    : 'border-transparent'
-                "
-                :title="c.label"
-                @click="updateTheme({ primaryColor: c.value })"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-600 mb-1.5">正文字号档位</label>
-            <div class="grid grid-cols-3 gap-1.5 text-xs">
-              <button
-                v-for="scale in (['compact', 'normal', 'relaxed'] as const)"
-                :key="scale"
-                type="button"
-                class="rounded-lg border py-1.5 font-medium"
-                :class="
-                  currentResume.theme_config.fontSizeScale === scale
-                    ? 'border-blue-600 bg-blue-50 text-blue-700'
-                    : 'border-slate-200 text-slate-600'
-                "
-                @click="updateTheme({ fontSizeScale: scale })"
-              >
-                {{ scale === 'compact' ? '紧凑' : scale === 'normal' ? '标准' : '宽松' }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-600 mb-1">
-              页边距：{{ currentResume.theme_config.pageMarginMm }} mm
-            </label>
-            <input
-              type="range"
-              min="8"
-              max="22"
-              :value="currentResume.theme_config.pageMarginMm"
-              class="w-full"
-              @change="updateTheme({ pageMarginMm: Number(($event.target as HTMLInputElement).value) })"
-            />
-          </div>
-        </div>
-
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1">
-          <div class="font-semibold text-slate-800">交互使用提示</div>
-          <p>1. 直接将左侧经历卡片拖入中间 A4 画布；</p>
-          <p>2. 画布内可拖拽调整同板块经历排序，悬浮可局部覆写本岗位描述；</p>
-          <p>3. 点击顶部“本地脱敏给 AI”可纯本地完成隐私脱敏与差异对比。</p>
-        </div>
-      </aside>
+      <!-- 右栏：模板与排版样式配置（已按 SRP 抽离为 ThemePanel 组件） -->
+      <ThemePanel
+        :templates="TEMPLATES"
+        :preset-colors="PRESET_COLORS"
+        :current-resume="currentResume"
+        @switch-template="switchTemplate"
+        @update-theme="updateTheme"
+      />
     </div>
 
     <!-- 弹窗组件群 -->
@@ -1164,148 +1058,36 @@ function handlePrintPdf() {
       @import-community-pack="handleImportCommunityPack"
     />
 
-    <!-- 新建简历弹窗 -->
-    <div
-      v-if="showNewResumeModal"
-      class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-    >
-      <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl space-y-4">
-        <h3 class="font-semibold text-slate-900">创建新岗位简历版本</h3>
-        <form class="space-y-3 text-sm" @submit.prevent="handleCreateResume">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">简历版本名称 *</label>
-            <input
-              v-model="newResumeForm.title"
-              required
-              placeholder="如：2026秋招-安全研发"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">目标岗位分类 *</label>
-            <input
-              v-model="newResumeForm.job_category"
-              required
-              placeholder="后端开发 / 安全研发 / 保研科研"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">初始排版模板</label>
-            <select
-              v-model="newResumeForm.template_id"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            >
-              <option v-for="t in TEMPLATES" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              class="rounded-lg border border-slate-300 px-4 py-2 text-xs"
-              @click="showNewResumeModal = false"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-            >
-              创建
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <!-- 新建简历弹窗（复用 ResumeMetaModal 组件） -->
+    <ResumeMetaModal
+      v-model:title="newResumeForm.title"
+      v-model:job-category="newResumeForm.job_category"
+      v-model:template-id="newResumeForm.template_id"
+      :open="showNewResumeModal"
+      mode="create"
+      :templates="TEMPLATES"
+      @close="showNewResumeModal = false"
+      @submit="handleCreateResume"
+    />
 
-    <!-- 重命名 / 修改岗位分类弹窗 -->
-    <div
-      v-if="showEditResumeModal"
-      class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-    >
-      <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl space-y-4">
-        <h3 class="font-semibold text-slate-900">编辑简历名称与目标岗位</h3>
-        <form class="space-y-3 text-sm" @submit.prevent="handleSaveResumeMeta">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">简历版本名称 *</label>
-            <input
-              v-model="editResumeForm.title"
-              required
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">目标岗位分类 *</label>
-            <input
-              v-model="editResumeForm.job_category"
-              required
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              class="rounded-lg border border-slate-300 px-4 py-2 text-xs"
-              @click="showEditResumeModal = false"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-            >
-              保存修改
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <!-- 重命名 / 修改岗位分类弹窗（复用 ResumeMetaModal 组件） -->
+    <ResumeMetaModal
+      v-model:title="editResumeForm.title"
+      v-model:job-category="editResumeForm.job_category"
+      :open="showEditResumeModal"
+      mode="edit"
+      @close="showEditResumeModal = false"
+      @submit="handleSaveResumeMeta"
+    />
 
-    <!-- 单条经历局部覆写弹窗（FR-12） -->
-    <div
-      v-if="overrideTarget"
-      class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-    >
-      <div class="w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl space-y-4">
-        <div>
-          <h3 class="font-semibold text-slate-900">局部覆写本简历条目（不影响经历母库）</h3>
-          <p class="text-xs text-slate-500 mt-0.5">
-            只修改需要为「{{ currentResume?.resume_title }}」定制的字段。清空某一项即可恢复该项与母库同步。
-          </p>
-        </div>
-        <form class="space-y-3 text-sm" @submit.prevent="saveItemOverride">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">本版本展示标题</label>
-            <input
-              v-model="overrideForm.title"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">本版本展示正文（Markdown）</label>
-            <textarea
-              v-model="overrideForm.content_md"
-              rows="5"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              class="rounded-lg border border-slate-300 px-4 py-2 text-xs"
-              @click="overrideTarget = null"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              class="rounded-lg bg-amber-600 px-4 py-2 text-xs font-medium text-white hover:bg-amber-700"
-            >
-              保存局部覆写
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <!-- 单条经历局部覆写弹窗（已按 SRP 抽离为 OverrideModal 组件） -->
+    <OverrideModal
+      v-model:title="overrideForm.title"
+      v-model:content-md="overrideForm.content_md"
+      :open="Boolean(overrideTarget)"
+      :resume-title="currentResume?.resume_title"
+      @close="overrideTarget = null"
+      @submit="saveItemOverride"
+    />
   </div>
 </template>
