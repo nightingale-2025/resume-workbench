@@ -20,8 +20,8 @@ PHONE_PATTERN = re.compile(r"^(?:\+?86[- ]?)?1[3-9]\d{9}$")
 EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 
-def _to_profile_dto(entity: UserProfile) -> ProfileDTO:
-    """将 UserProfile ORM 实体转换为标准 ProfileDTO。"""
+def to_profile_dto(entity: UserProfile) -> ProfileDTO:
+    """将 UserProfile ORM 实体转换为标准 ProfileDTO（供多服务复用，消除重复转换）。"""
     raw_links = json.loads(entity.links_json or "[]")
     return ProfileDTO(
         name=entity.name,
@@ -54,7 +54,7 @@ class ProfileService:
 
     def get_profile(self) -> ProfileDTO:
         """返回当前个人基础信息 DTO。"""
-        return _to_profile_dto(self.get_or_create_entity())
+        return to_profile_dto(self.get_or_create_entity())
 
     def update_profile(self, payload: ProfileDTO) -> ProfileDTO:
         """校验并更新个人基础信息。
@@ -83,4 +83,4 @@ class ProfileService:
 
         self._db.commit()
         self._db.refresh(entity)
-        return _to_profile_dto(entity)
+        return to_profile_dto(entity)

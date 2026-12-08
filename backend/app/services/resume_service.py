@@ -9,7 +9,7 @@
 import json
 
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import DuplicateItemError, EntityNotFoundError, ValidationDomainError
 from app.models.entities import (
@@ -22,13 +22,13 @@ from app.models.entities import (
 )
 from app.schemas.dto import (
     ExperienceCategory,
-    LinkItem,
     MergedResumeItemOut,
     ProfileDTO,
     ResumeCreate,
     ResumeItemsSavePayload,
     ResumeRenderDTO,
 )
+from app.services.profile_service import ProfileService, to_profile_dto
 
 
 def resolve_merged_item(item: ResumeItem, exp: Experience) -> MergedResumeItemOut:
@@ -72,26 +72,15 @@ class ResumeService:
         self._db = db
 
     def ensure_default_profile(self, default_profile: ProfileDTO | None = None) -> UserProfile:
-        """确保单用户工作台存在唯一默认基础信息记录。"""
-        profile = self._db.scalars(select(UserProfile).limit(1)).first()
-        if profile is not None:
-            return profile
-
-        init_data = default_profile or ProfileDTO(name="未命名用户")
-        profile = UserProfile(
-            name=init_data.name,
-            phone=init_data.phone,
-            email=init_data.email,
-            location=init_data.location,
-            links_json=json.dumps(
-                [link.model_dump() for link in init_data.links], ensure_ascii=False
-            ),
-            summary=init_data.summary,
-        )
-        self._db.add(profile)
-        self._db.commit()
-        self._db.refresh(profile)
-        return profile
+        """确保单用户工作台存在唯一默认基础信息记录（复用 ProfileService 消除重复初始化）。"""
+        profile_svc = ProfileService(self._db)
+        if default_profile is None:
+            return profile_svc.get_or_create_entity()
+        existing = self._db.scalars(select(UserProfile).limit(1)).first()
+        if existing is not None:
+            return existing
+        profile_svc.update_profile(default_profile)
+        return profile_svc.get_or_create_entity()
 
     def create_resume(self, payload: ResumeCreate, profile_id: int | None = None) -> Resume:
         """创建新的岗位简历版本。"""
@@ -282,16 +271,7 @@ class ResumeService:
         if profile_entity is None:
             raise EntityNotFoundError(f"基础信息 ID={resume.profile_id} 不存在")
 
-        raw_links = json.loads(profile_entity.links_json or "[]")
-        profile_dto = ProfileDTO(
-            name=profile_entity.name,
-            phone=profile_entity.phone,
-            email=profile_entity.email,
-            location=profile_entity.location,
-            links=[LinkItem(**item) for item in raw_links],
-            summary=profile_entity.summary,
-            avatar_data_url=profile_entity.avatar_data_url or "",
-        )
+        profile_dto = to_profile_dto(profile_entity)
 
         raw_order = json.loads(resume.section_order_json or DEFAULT_SECTION_ORDER_JSON)
         section_order = [ExperienceCategory(cat) for cat in raw_order]
@@ -301,12 +281,13 @@ class ResumeService:
 
         ordered_items = self._db.scalars(
             select(ResumeItem)
+            .options(joinedload(ResumeItem.experience))
             .where(ResumeItem.resume_id == resume_id)
             .order_by(ResumeItem.sort_order.asc(), ResumeItem.id.asc())
         ).all()
 
         for item in ordered_items:
-            exp = self._db.get(Experience, item.experience_id)
+            exp = item.experience
             if exp is None:
                 continue
             merged = resolve_merged_item(item, exp)

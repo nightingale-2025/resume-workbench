@@ -1,4 +1,4 @@
-"""S1 扩展服务：整库 JSON 备份导出与原子恢复导入（FR-20 / API-20）。"""
+"""顶层外观协调服务（Facade）：整库 JSON 备份导出与原子恢复导入（FR-20 / API-20）。"""
 
 import json
 
@@ -7,7 +7,16 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ValidationDomainError
-from app.models.entities import Experience, RedactionRule, Resume, ResumeItem, UserProfile
+from app.models.entities import (
+    DEFAULT_SECTION_ORDER_JSON,
+    DEFAULT_TEMPLATE_ID,
+    DEFAULT_THEME_CONFIG_JSON,
+    Experience,
+    RedactionRule,
+    Resume,
+    ResumeItem,
+    UserProfile,
+)
 from app.schemas.dto import (
     CustomRedactionRuleDTO,
     ExperienceCategory,
@@ -34,7 +43,7 @@ class BackupResume(BaseModel):
 
     resume_title: str = Field(min_length=1, max_length=100)
     job_category: str = Field(default="通用", min_length=1, max_length=64)
-    template_id: str = Field(default="capsule", min_length=1, max_length=32)
+    template_id: str = Field(default=DEFAULT_TEMPLATE_ID, min_length=1, max_length=32)
     theme_config: dict = Field(default_factory=dict)
     section_order: list[ExperienceCategory] = Field(default_factory=list)
     items: list[BackupResumeItem]
@@ -159,92 +168,11 @@ class BackupService:
             raise ValidationDomainError(f"不支持的备份版本：{bundle.schema_version}")
 
         try:
-            self._db.execute(delete(ResumeItem))
-            self._db.execute(delete(Resume))
-            self._db.execute(delete(RedactionRule))
-            self._db.execute(delete(Experience))
-            self._db.execute(delete(UserProfile))
-            self._db.flush()
-
-            profile = UserProfile(
-                name=bundle.profile.name.strip(),
-                phone=bundle.profile.phone.strip(),
-                email=bundle.profile.email.strip(),
-                location=bundle.profile.location.strip(),
-                links_json=json.dumps(
-                    [link.model_dump() for link in bundle.profile.links], ensure_ascii=False
-                ),
-                summary=bundle.profile.summary,
-                avatar_data_url=bundle.profile.avatar_data_url,
-            )
-            self._db.add(profile)
-            self._db.flush()
-
-            exp_id_map: dict[int, int] = {}
-            for exp in bundle.experiences:
-                entity = Experience(
-                    category=exp.category.value,
-                    title=exp.title.strip(),
-                    organization=exp.organization.strip(),
-                    role=exp.role.strip(),
-                    start_date=exp.start_date,
-                    end_date=exp.end_date,
-                    is_current=exp.is_current,
-                    content_md=exp.content_md,
-                    tags_json=json.dumps(exp.tags, ensure_ascii=False),
-                )
-                self._db.add(entity)
-                self._db.flush()
-                exp_id_map[exp.id] = entity.id
-
-            for res in bundle.resumes:
-                r_entity = Resume(
-                    profile_id=profile.id,
-                    title=res.resume_title.strip(),
-                    job_category=res.job_category.strip(),
-                    template_id=res.template_id.strip(),
-                    section_order_json=json.dumps(
-                        [c.value for c in res.section_order]
-                        or ["education", "internship", "project", "research", "award", "skill"],
-                        ensure_ascii=False,
-                    ),
-                    theme_config_json=json.dumps(
-                        res.theme_config
-                        or {
-                            "primaryColor": "#546e8f",
-                            "fontSizeScale": "normal",
-                            "pageMarginMm": 14,
-                            "showPhoto": True,
-                        },
-                        ensure_ascii=False,
-                    ),
-                )
-                self._db.add(r_entity)
-                self._db.flush()
-
-                for item in res.items:
-                    self._db.add(
-                        ResumeItem(
-                            resume_id=r_entity.id,
-                            experience_id=exp_id_map[item.experience_id],
-                            sort_order=item.sort_order,
-                            override_title=item.override_title,
-                            override_content_md=item.override_content_md,
-                        )
-                    )
-
-            for rule in bundle.redaction_rules:
-                self._db.add(
-                    RedactionRule(
-                        profile_id=profile.id,
-                        name=rule.name.strip(),
-                        pattern=rule.pattern,
-                        replacement=rule.replacement,
-                        match_type=rule.match_type,
-                        enabled=rule.enabled,
-                    )
-                )
-
+            self._clear_all_tables()
+            profile = self._insert_profile(bundle.profile)
+            exp_id_map = self._insert_experiences(bundle.experiences)
+            self._insert_resumes(profile.id, bundle.resumes, exp_id_map)
+            self._insert_redaction_rules(profile.id, bundle.redaction_rules)
             self._db.commit()
         except Exception:
             self._db.rollback()
@@ -255,3 +183,103 @@ class BackupService:
             "resumes": len(bundle.resumes),
             "redaction_rules": len(bundle.redaction_rules),
         }
+
+    def _clear_all_tables(self) -> None:
+        """按外键依赖逆序清空全部业务表。"""
+        self._db.execute(delete(ResumeItem))
+        self._db.execute(delete(Resume))
+        self._db.execute(delete(RedactionRule))
+        self._db.execute(delete(Experience))
+        self._db.execute(delete(UserProfile))
+        self._db.flush()
+
+    def _insert_profile(self, profile_dto: ProfileDTO) -> UserProfile:
+        """写入用户基础信息并返回持久化实体。"""
+        profile = UserProfile(
+            name=profile_dto.name.strip(),
+            phone=profile_dto.phone.strip(),
+            email=profile_dto.email.strip(),
+            location=profile_dto.location.strip(),
+            links_json=json.dumps(
+                [link.model_dump() for link in profile_dto.links], ensure_ascii=False
+            ),
+            summary=profile_dto.summary,
+            avatar_data_url=profile_dto.avatar_data_url,
+        )
+        self._db.add(profile)
+        self._db.flush()
+        return profile
+
+    def _insert_experiences(self, experiences: list[ExperienceOut]) -> dict[int, int]:
+        """写入经历素材母库并返回旧 ID 到新主键 ID 的映射表。"""
+        exp_id_map: dict[int, int] = {}
+        for exp in experiences:
+            entity = Experience(
+                category=exp.category.value,
+                title=exp.title.strip(),
+                organization=exp.organization.strip(),
+                role=exp.role.strip(),
+                start_date=exp.start_date,
+                end_date=exp.end_date,
+                is_current=exp.is_current,
+                content_md=exp.content_md,
+                tags_json=json.dumps(exp.tags, ensure_ascii=False),
+            )
+            self._db.add(entity)
+            self._db.flush()
+            exp_id_map[exp.id] = entity.id
+        return exp_id_map
+
+    def _insert_resumes(
+        self,
+        profile_id: int,
+        resumes: list[BackupResume],
+        exp_id_map: dict[int, int],
+    ) -> None:
+        """写入多岗位简历版本及其关联条目与局部覆写。"""
+        default_order = json.loads(DEFAULT_SECTION_ORDER_JSON)
+        default_theme = json.loads(DEFAULT_THEME_CONFIG_JSON)
+        for res in resumes:
+            r_entity = Resume(
+                profile_id=profile_id,
+                title=res.resume_title.strip(),
+                job_category=res.job_category.strip(),
+                template_id=res.template_id.strip(),
+                section_order_json=json.dumps(
+                    [c.value for c in res.section_order] or default_order,
+                    ensure_ascii=False,
+                ),
+                theme_config_json=json.dumps(
+                    res.theme_config or default_theme,
+                    ensure_ascii=False,
+                ),
+            )
+            self._db.add(r_entity)
+            self._db.flush()
+
+            for item in res.items:
+                self._db.add(
+                    ResumeItem(
+                        resume_id=r_entity.id,
+                        experience_id=exp_id_map[item.experience_id],
+                        sort_order=item.sort_order,
+                        override_title=item.override_title,
+                        override_content_md=item.override_content_md,
+                    )
+                )
+
+    def _insert_redaction_rules(
+        self, profile_id: int, rules: list[CustomRedactionRuleDTO]
+    ) -> None:
+        """写入自定义脱敏规则词典。"""
+        for rule in rules:
+            self._db.add(
+                RedactionRule(
+                    profile_id=profile_id,
+                    name=rule.name.strip(),
+                    pattern=rule.pattern,
+                    replacement=rule.replacement,
+                    match_type=rule.match_type,
+                    enabled=rule.enabled,
+                )
+            )
