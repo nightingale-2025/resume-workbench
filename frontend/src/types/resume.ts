@@ -158,6 +158,8 @@ export interface MergedResumeItem {
   sort_order: number
   display_title: string
   display_content_md: string
+  override_title: string | null
+  override_content_md: string | null
   organization: string
   role: string
   start_date: string

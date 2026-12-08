@@ -32,6 +32,8 @@ function makeSampleResume(contentMd: string): ResumeDetail {
           sort_order: 0,
           display_title: 'Resume Workbench',
           display_content_md: contentMd,
+          override_title: null,
+          override_content_md: null,
           organization: '暨南大学',
           role: '全栈开发',
           start_date: '2026-09',
@@ -46,7 +48,7 @@ function makeSampleResume(contentMd: string): ResumeDetail {
 }
 
 describe('前端本地隐私脱敏管道 (redactionEngine)', () => {
-  it('完整脱敏显式 PII、内置正则与自定义词典并通过零残留审计', () => {
+  it('替换演示数据中的已知个人信息、内置模式和词典匹配项', () => {
     const resume = makeSampleResume('- 负责 Orion-2026 引擎，仓库地址：https://demo.org/app，欢迎访问。')
     const result = runLocalRedaction(resume, {
       enableProfilePii: true,
@@ -76,6 +78,7 @@ describe('前端本地隐私脱敏管道 (redactionEngine)', () => {
     })
 
     expect(result.hasUnredactedPii).toBe(false)
+    expect(result.residualPiiTypes).toEqual([])
     expect(result.redactedMarkdown).not.toContain('林清风')
     expect(result.redactedMarkdown).not.toContain('13800138000')
     expect(result.redactedMarkdown).not.toContain('暨南大学')
@@ -98,5 +101,17 @@ describe('前端本地隐私脱敏管道 (redactionEngine)', () => {
 
     expect(result.totalHits).toBe(0)
     expect(result.hasUnredactedPii).toBe(true)
+  })
+
+  it('关闭显式替换后，复制检查仍报告姓名及内置正则未覆盖的个人电话', () => {
+    const resume = makeSampleResume('一段公开项目描述')
+    resume.profile.phone = '+1 202 555 0100'
+    const result = runLocalRedaction(resume, {
+      enableProfilePii: false, enableBuiltinPhone: true, enableBuiltinEmail: true,
+      enableBuiltinIdCard: true, enableBuiltinUrl: true, customRules: [],
+    })
+    expect(result.exportPayload).toContain(resume.profile.name)
+    expect(result.hasUnredactedPii).toBe(true)
+    expect(result.residualPiiTypes.sort()).toEqual(['姓名', '手机号'])
   })
 })

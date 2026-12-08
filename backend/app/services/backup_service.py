@@ -2,7 +2,7 @@
 
 import json
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,8 @@ from app.schemas.dto import (
     ExperienceCreate,
     ExperienceOut,
     ProfileDTO,
+    ResumeItemUpsert,
+    ResumeRenderDTO,
 )
 from app.services.experience_service import ExperienceService
 from app.services.profile_service import ProfileService
@@ -21,13 +23,10 @@ from app.services.redaction_rule_service import RedactionRuleService
 from app.services.resume_service import ResumeService
 
 
-class BackupResumeItem(BaseModel):
+class BackupResumeItem(ResumeItemUpsert):
     """备份包内的简历-经历关联项快照。"""
 
-    experience_id: int
-    sort_order: int = 0
-    override_title: str | None = None
-    override_content_md: str | None = None
+    sort_order: int = Field(default=0, ge=0)
 
 
 class BackupResume(BaseModel):
@@ -38,7 +37,7 @@ class BackupResume(BaseModel):
     template_id: str = Field(default="capsule", min_length=1, max_length=32)
     theme_config: dict = Field(default_factory=dict)
     section_order: list[ExperienceCategory] = Field(default_factory=list)
-    items: list[BackupResumeItem] = Field(default_factory=list)
+    items: list[BackupResumeItem]
 
 
 class BackupBundle(BaseModel):
@@ -46,9 +45,57 @@ class BackupBundle(BaseModel):
 
     schema_version: str = Field(default="1.0")
     profile: ProfileDTO
-    experiences: list[ExperienceOut] = Field(default_factory=list)
-    resumes: list[BackupResume] = Field(default_factory=list)
-    redaction_rules: list[CustomRedactionRuleDTO] = Field(default_factory=list)
+    experiences: list[ExperienceOut]
+    resumes: list[BackupResume]
+    redaction_rules: list[CustomRedactionRuleDTO]
+
+    @field_validator("resumes", mode="before")
+    @classmethod
+    def read_legacy_sections(cls, value: object, info: ValidationInfo) -> object:
+        """早期 v1.0 导出的是按板块分组的展示值，借助同一份母库还原差异。"""
+        if not isinstance(value, list):
+            return value
+        pool = {exp.id: exp for exp in info.data.get("experiences", [])}
+        resumes = []
+        for raw in value:
+            if not isinstance(raw, dict) or "items" in raw or "sections" not in raw:
+                resumes.append(raw)
+                continue
+            legacy = ResumeRenderDTO.model_validate(raw)
+            items = []
+            for section in legacy.sections.values():
+                for item in section:
+                    exp = pool.get(item.experience_id)
+                    if exp is None:
+                        raise ValueError("旧版简历引用了备份中缺失的经历")
+                    title_changed = item.is_overridden and item.display_title != exp.title
+                    body_changed = item.is_overridden and item.display_content_md != exp.content_md
+                    items.append(
+                        BackupResumeItem(
+                            experience_id=exp.id,
+                            sort_order=item.sort_order,
+                            override_title=item.display_title if title_changed else None,
+                            override_content_md=item.display_content_md if body_changed else None,
+                        )
+                    )
+            resumes.append({**raw, "items": items})
+        return resumes
+
+    @model_validator(mode="after")
+    def validate_snapshot(self) -> "BackupBundle":
+        """在写入数据库前校验整份快照，包括关联项的唯一性和外键。"""
+        experience_ids = {exp.id for exp in self.experiences}
+        if len(experience_ids) != len(self.experiences):
+            raise ValueError("备份中存在重复的经历 ID")
+        for exp in self.experiences:
+            ExperienceCreate.model_validate(exp.model_dump())
+        for resume in self.resumes:
+            references = [item.experience_id for item in resume.items]
+            if len(set(references)) != len(references):
+                raise ValueError("同一份简历重复引用了同一条经历")
+            if not experience_ids.issuperset(references):
+                raise ValueError("简历引用了备份中缺失的经历")
+        return self
 
 
 class BackupService:
@@ -70,10 +117,8 @@ class BackupService:
                 {
                     "experience_id": item.experience_id,
                     "sort_order": item.sort_order,
-                    "override_title": item.display_title if item.is_overridden else None,
-                    "override_content_md": (
-                        item.display_content_md if item.is_overridden else None
-                    ),
+                    "override_title": item.override_title,
+                    "override_content_md": item.override_content_md,
                 }
                 for cat in detail.section_order
                 for item in detail.sections.get(cat, [])
@@ -112,20 +157,6 @@ class BackupService:
         """在单个数据库事务中校验并全量恢复备份包，失败整体回滚不破坏原数据。"""
         if bundle.schema_version != "1.0":
             raise ValidationDomainError(f"不支持的备份版本：{bundle.schema_version}")
-
-        # 预先验证每条经历的日期与标题合法性（复用 ExperienceCreate 校验规则）
-        for exp in bundle.experiences:
-            ExperienceCreate(
-                category=exp.category,
-                title=exp.title,
-                organization=exp.organization,
-                role=exp.role,
-                start_date=exp.start_date,
-                end_date=exp.end_date,
-                is_current=exp.is_current,
-                content_md=exp.content_md,
-                tags=exp.tags,
-            )
 
         try:
             self._db.execute(delete(ResumeItem))
@@ -191,16 +222,11 @@ class BackupService:
                 self._db.add(r_entity)
                 self._db.flush()
 
-                seen_new_ids: set[int] = set()
                 for item in res.items:
-                    new_exp_id = exp_id_map.get(item.experience_id)
-                    if new_exp_id is None or new_exp_id in seen_new_ids:
-                        continue
-                    seen_new_ids.add(new_exp_id)
                     self._db.add(
                         ResumeItem(
                             resume_id=r_entity.id,
-                            experience_id=new_exp_id,
+                            experience_id=exp_id_map[item.experience_id],
                             sort_order=item.sort_order,
                             override_title=item.override_title,
                             override_content_md=item.override_content_md,

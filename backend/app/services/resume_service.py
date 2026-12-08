@@ -41,25 +41,27 @@ def resolve_merged_item(item: ResumeItem, exp: Experience) -> MergedResumeItemOu
     Returns:
         合并后的标准只读简历条目 DTO。
     """
-    has_override_title = bool(item.override_title and item.override_title.strip())
-    has_override_content = bool(item.override_content_md and item.override_content_md.strip())
+    override_title = (item.override_title or "").strip() or None
+    override_content = item.override_content_md
+    if not (override_content or "").strip():
+        override_content = None
 
     return MergedResumeItemOut(
         item_id=item.id,
         experience_id=exp.id,
         category=ExperienceCategory(exp.category),
         sort_order=item.sort_order,
-        display_title=item.override_title.strip() if has_override_title else exp.title,
-        display_content_md=(
-            item.override_content_md if has_override_content else exp.content_md
-        ),
+        display_title=override_title or exp.title,
+        display_content_md=override_content or exp.content_md,
+        override_title=override_title,
+        override_content_md=override_content,
         organization=exp.organization,
         role=exp.role,
         start_date=exp.start_date,
         end_date=exp.end_date,
         is_current=exp.is_current,
         tags=json.loads(exp.tags_json or "[]"),
-        is_overridden=has_override_title or has_override_content,
+        is_overridden=override_title is not None or override_content is not None,
     )
 
 
@@ -319,6 +321,7 @@ class ResumeService:
             template_id=resume.template_id,
             theme_config=theme_config,
             profile=profile_dto,
-            section_order=section_order,
+            # 旧数据的板块顺序可能只列出部分分类。所有已关联经历都应能渲染和备份。
+            section_order=list(sections),
             sections=sections,
         )

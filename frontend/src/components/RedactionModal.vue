@@ -119,9 +119,13 @@ async function handleRulePackFileChange(e: Event) {
 }
 
 async function copyExportPayload() {
-  if (!result.value) return
+  const preview = result.value
+  if (!preview) return
+  if (preview.hasUnredactedPii && !window.confirm(
+    `待复制文本可能仍含${preview.residualPiiTypes.join('、')}。继续复制当前文本吗？`
+  )) return
   try {
-    await navigator.clipboard.writeText(result.value.exportPayload)
+    await navigator.clipboard.writeText(preview.exportPayload)
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -155,13 +159,13 @@ async function copyExportPayload() {
             v-if="!result.hasUnredactedPii"
             class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800"
           >
-            <ShieldCheck class="h-3.5 w-3.5" /> 零 PII 残留审计通过
+            <ShieldCheck class="h-3.5 w-3.5" /> 当前检测规则未发现残留
           </span>
           <span
             v-else
             class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800"
           >
-            <ShieldAlert class="h-3.5 w-3.5" /> 检测到可能残留敏感模式
+            <ShieldAlert class="h-3.5 w-3.5" /> 可能仍含{{ result.residualPiiTypes.join('、') }}
           </span>
           <button type="button" class="text-slate-400 hover:text-slate-700" @click="emit('close')">
             <X class="h-5 w-5" />
@@ -327,7 +331,7 @@ async function copyExportPayload() {
 
           <div class="rounded-xl border border-slate-200 overflow-hidden">
             <div class="bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-xs font-semibold text-emerald-800">
-              脱敏后安全 Markdown（绿色高亮为语义占位符）
+              脱敏后的 Markdown（绿色高亮为替换内容）
             </div>
             <pre class="p-4 text-xs leading-relaxed font-mono whitespace-pre-wrap break-words max-h-80 overflow-y-auto bg-white text-slate-700"><template v-for="(seg, idx) in result.redactedSegments" :key="idx"><mark v-if="seg.highlighted" class="rounded bg-emerald-100 px-1 text-emerald-800 font-semibold" :title="seg.ruleName">{{ seg.text }}</mark><span v-else>{{ seg.text }}</span></template></pre>
           </div>
@@ -344,7 +348,7 @@ async function copyExportPayload() {
       <!-- 底部操作栏 -->
       <div class="flex items-center justify-between border-t border-slate-200 px-6 py-3.5 bg-slate-50">
         <span class="text-xs text-slate-500">
-          提示：复制后可直接粘贴到任意外部大模型（ChatGPT / DeepSeek / Gemini）获取润色建议，原始身份零泄露。
+          复制前请核对右侧文本，尤其是学校、单位和项目名称。
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -361,7 +365,7 @@ async function copyExportPayload() {
           >
             <Check v-if="copied" class="h-4 w-4" />
             <Copy v-else class="h-4 w-4" />
-            {{ copied ? '已复制安全脱敏文本！' : '一键复制脱敏 Markdown + Prompt' }}
+            {{ copied ? '已复制当前文本' : '一键复制脱敏 Markdown + Prompt' }}
           </button>
         </div>
       </div>

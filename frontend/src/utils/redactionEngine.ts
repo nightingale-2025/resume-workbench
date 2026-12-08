@@ -1,4 +1,4 @@
-import { CATEGORY_META, type RedactionRule, type ResumeDetail } from '../types/resume'
+import { CATEGORY_META, type RedactionRule, type ResumeDetail, type UserProfile } from '../types/resume'
 
 export interface RedactionOptions {
   enableProfilePii: boolean
@@ -33,6 +33,7 @@ export interface RedactionResult {
   originalSegments: DiffSegment[]
   redactedSegments: DiffSegment[]
   hasUnredactedPii: boolean
+  residualPiiTypes: string[]
 }
 
 export const AI_PROMPT_PRESETS: Array<{ id: string; label: string; prefix: string }> = [
@@ -74,21 +75,25 @@ interface RawMatch {
 
 const BUILTIN_PATTERNS = {
   phone: {
+    label: '手机号',
     name: '内置-手机号',
     regex: /(?<!\d)(?:\+?86[- ]?)?1[3-9]\d{9}(?!\d)/g,
     replacement: '[手机号]',
   },
   email: {
+    label: '邮箱',
     name: '内置-电子邮箱',
     regex: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
     replacement: '[电子邮箱]',
   },
   idCard: {
+    label: '身份证号',
     name: '内置-身份证号',
     regex: /(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)/g,
     replacement: '[身份证号]',
   },
   url: {
+    label: '主页链接',
     name: '内置-个人链接',
     regex: /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+(?<![.,;:!?)])/g,
     replacement: '[个人链接]',
@@ -184,11 +189,30 @@ function mergeNonOverlapping(candidates: RawMatch[]): RawMatch[] {
   return accepted
 }
 
-export function auditUnredactedPii(text: string): boolean {
-  return Object.values(BUILTIN_PATTERNS).some(({ regex }) => {
-    const check = new RegExp(regex.source)
-    return check.test(text)
-  })
+function profilePiiFields(profile: UserProfile) {
+  return [
+    { label: '姓名', literal: profile.name.trim(), replacement: '[候选人姓名]' },
+    { label: '手机号', literal: profile.phone.trim(), replacement: '[手机号]' },
+    { label: '邮箱', literal: profile.email.trim(), replacement: '[电子邮箱]' },
+    ...profile.links.map(({ url }) => ({
+      label: '主页链接', literal: url.trim(), replacement: '[个人链接]',
+    })),
+  ].filter((field) => field.literal).sort((a, b) => b.literal.length - a.literal.length)
+}
+
+function residualPiiTypes(text: string, fields: ReturnType<typeof profilePiiFields>) {
+  const labels = new Set<string>()
+  for (const { label, literal } of fields) {
+    if (text.includes(literal)) labels.add(label)
+  }
+  for (const { label, regex } of Object.values(BUILTIN_PATTERNS)) {
+    if (new RegExp(regex.source).test(text)) labels.add(label)
+  }
+  return [...labels]
+}
+
+export function auditUnredactedPii(text: string, profile?: UserProfile): boolean {
+  return residualPiiTypes(text, profile ? profilePiiFields(profile) : []).length > 0
 }
 
 /**
@@ -200,31 +224,16 @@ export function runLocalRedaction(
 ): RedactionResult {
   const originalMarkdown = renderResumeToMarkdown(resume)
   const candidates: RawMatch[] = []
+  const fields = profilePiiFields(resume.profile)
 
   // 阶段 1：基础信息显式 PII 源（按词长降序优先）
   if (options.enableProfilePii) {
-    const explicitPairs: Array<{ name: string; literal: string; replacement: string }> = []
-    if (resume.profile.name?.trim()) {
-      explicitPairs.push({ name: '基础信息-姓名', literal: resume.profile.name.trim(), replacement: '[候选人姓名]' })
-    }
-    if (resume.profile.phone?.trim()) {
-      explicitPairs.push({ name: '基础信息-手机号', literal: resume.profile.phone.trim(), replacement: '[手机号]' })
-    }
-    if (resume.profile.email?.trim()) {
-      explicitPairs.push({ name: '基础信息-邮箱', literal: resume.profile.email.trim(), replacement: '[电子邮箱]' })
-    }
-    for (const link of resume.profile.links || []) {
-      if (link.url?.trim()) {
-        explicitPairs.push({ name: '基础信息-主页链接', literal: link.url.trim(), replacement: '[个人链接]' })
-      }
-    }
-    explicitPairs.sort((a, b) => b.literal.length - a.literal.length)
-    for (const pair of explicitPairs) {
+    for (const pair of fields) {
       candidates.push(
         ...scanRegex(
           originalMarkdown,
           new RegExp(escapeRegExp(pair.literal), 'g'),
-          pair.name,
+          `基础信息-${pair.label}`,
           pair.replacement,
           10
         )
@@ -329,6 +338,7 @@ export function runLocalRedaction(
   const redactedMarkdown = redactedSegments.map((s) => s.text).join('')
   const preset = AI_PROMPT_PRESETS.find((p) => p.id === options.promptPresetId)
   const exportPayload = `${preset?.prefix || ''}${redactedMarkdown}`
+  const residualTypes = residualPiiTypes(exportPayload, fields)
 
   return {
     originalMarkdown,
@@ -338,6 +348,7 @@ export function runLocalRedaction(
     matches,
     originalSegments,
     redactedSegments,
-    hasUnredactedPii: auditUnredactedPii(redactedMarkdown),
+    hasUnredactedPii: residualTypes.length > 0,
+    residualPiiTypes: residualTypes,
   }
 }

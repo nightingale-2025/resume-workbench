@@ -51,7 +51,11 @@ const profile = ref<UserProfile>({
 })
 const experiences = ref<Experience[]>([])
 const resumes = ref<ResumeSummary[]>([])
+const selectedResumeId = ref<number | null>(null)
 const currentResume = ref<ResumeDetail | null>(null)
+const detailError = ref('')
+let detailRequest = 0
+let listRequest = 0
 const redactionRules = ref<RedactionRule[]>([])
 
 // 左侧经历母库筛选状态
@@ -128,6 +132,7 @@ const selectedExpIds = computed(() => {
 
 const jobCategories = computed(() => {
   const set = new Set(resumes.value.map((r) => r.job_category))
+  if (filterJobCategory.value) set.add(filterJobCategory.value)
   return Array.from(set)
 })
 
@@ -145,23 +150,66 @@ async function refreshExperiences() {
   })
 }
 
-async function refreshResumes(selectId?: number) {
-  resumes.value = await api.listResumes()
-  const targetId = selectId ?? currentResume.value?.resume_id ?? resumes.value[0]?.id
-  if (targetId && resumes.value.some((r) => r.id === targetId)) {
-    currentResume.value = await api.getResume(targetId)
-  } else {
-    currentResume.value = null
+function applyCurrentDetail(detail: ResumeDetail) {
+  if (selectedResumeId.value === detail.resume_id) {
+    detailRequest++
+    detailError.value = ''
+    currentResume.value = detail
   }
 }
 
-async function loadAll(selectResumeId?: number) {
+async function selectResume(preferredId = selectedResumeId.value) {
+  const visible = filteredResumes.value
+  const target = visible.find((r) => r.id === preferredId) ?? visible[0]
+  const nextId = target?.id ?? null
+  const request = ++detailRequest
+  detailError.value = ''
+  if (nextId !== selectedResumeId.value) {
+    selectedResumeId.value = nextId
+    currentResume.value = null
+    showEditResumeModal.value = false
+    showRedactionModal.value = false
+    overrideTarget.value = null
+  }
+  if (nextId === null) return
+  try {
+    const detail = await api.getResume(nextId)
+    if (request === detailRequest) currentResume.value = detail
+  } catch (err) {
+    if (request === detailRequest) {
+      detailError.value = err instanceof Error ? err.message : '读取岗位简历失败'
+      notify(detailError.value, 'err')
+    }
+  }
+}
+
+function changeJobCategory(category: string) {
+  filterJobCategory.value = category
+  return selectResume()
+}
+
+async function refreshResumes(focus?: ResumeDetail) {
+  const request = ++listRequest
+  const selection = selectedResumeId.value
+  const category = filterJobCategory.value
+  const summaries = await api.listResumes()
+  if (request !== listRequest) return
+  resumes.value = summaries
+  if (focus && selection === selectedResumeId.value && category === filterJobCategory.value) {
+    if (category) filterJobCategory.value = focus.job_category
+    await selectResume(focus.resume_id)
+  } else {
+    await selectResume()
+  }
+}
+
+async function loadAll() {
   loading.value = true
   try {
     const [p, rules] = await Promise.all([api.getProfile(), api.listRedactionRules()])
     profile.value = p
     redactionRules.value = rules
-    await Promise.all([refreshExperiences(), refreshResumes(selectResumeId)])
+    await Promise.all([refreshExperiences(), refreshResumes()])
   } catch (err) {
     notify(err instanceof Error ? err.message : '加载后端数据失败，请确认 FastAPI 服务已启动', 'err')
   } finally {
@@ -205,14 +253,21 @@ async function handleImportBackupFile(event: Event) {
   if (!file) return
   try {
     const parsed = JSON.parse(await file.text())
+    if (![parsed?.experiences, parsed?.resumes, parsed?.redaction_rules].every(Array.isArray)) {
+      throw new Error('整库备份必须包含 experiences、resumes 和 redaction_rules 三个列表')
+    }
     if (
       !window.confirm(
-        '从 JSON 备份恢复将覆盖当前本地数据库中的所有经历、简历版本与脱敏规则，确认继续吗？'
+        `将用备份中的个人资料、${parsed.experiences.length} 条经历、${parsed.resumes.length} 份简历和 ${parsed.redaction_rules.length} 条规则替换当前数据。确认恢复吗？`
       )
     ) {
       return
     }
     const res = await api.importBackup(parsed)
+    // 整库恢复会重新分配 ID，重新从恢复后的岗位列表选择简历。
+    listRequest++
+    resumes.value = []
+    await selectResume(null)
     await loadAll()
     notify(
       `备份恢复成功：${res.experiences} 条经历、${res.resumes} 份简历、${res.redaction_rules} 条规则`
@@ -236,12 +291,13 @@ async function handleSaveResumeMeta() {
     return
   }
   try {
-    currentResume.value = await api.updateResume(currentResume.value.resume_id, {
+    const updated = await api.updateResume(currentResume.value.resume_id, {
       title: editResumeForm.title.trim(),
       job_category: editResumeForm.job_category.trim(),
     })
-    showEditResumeModal.value = false
-    await refreshResumes(currentResume.value.resume_id)
+    const stillSelected = selectedResumeId.value === updated.resume_id
+    if (stillSelected) showEditResumeModal.value = false
+    await refreshResumes(stillSelected ? updated : undefined)
     notify('简历名称与目标岗位已更新')
   } catch (err) {
     notify(err instanceof Error ? err.message : '更新简历信息失败', 'err')
@@ -258,9 +314,7 @@ async function handleSaveProfile(payload: UserProfile) {
   try {
     profile.value = await api.updateProfile(payload)
     showProfileModal.value = false
-    if (currentResume.value) {
-      currentResume.value = await api.getResume(currentResume.value.resume_id)
-    }
+    await selectResume()
     notify('个人基础信息已保存')
   } catch (err) {
     notify(err instanceof Error ? err.message : '保存失败', 'err')
@@ -281,16 +335,14 @@ async function handleSaveExperience(payload: ExperiencePayload, editId?: number)
   try {
     if (editId) {
       await api.updateExperience(editId, payload)
-      notify('母库经历已更新并同步至未覆写简历')
+      notify('母库经历已更新，继承该字段的简历已同步')
     } else {
       await api.createExperience(payload)
       notify('新经历已录入素材母库')
     }
     showExpModal.value = false
     await refreshExperiences()
-    if (currentResume.value) {
-      currentResume.value = await api.getResume(currentResume.value.resume_id)
-    }
+    await selectResume()
   } catch (err) {
     notify(err instanceof Error ? err.message : '保存经历失败', 'err')
   }
@@ -330,8 +382,8 @@ function flattenCurrentItems(resume: ResumeDetail) {
       flat.push({
         experience_id: item.experience_id,
         sort_order: idx++,
-        override_title: item.is_overridden ? item.display_title : null,
-        override_content_md: item.is_overridden ? item.display_content_md : null,
+        override_title: item.override_title,
+        override_content_md: item.override_content_md,
       })
     }
   }
@@ -355,11 +407,11 @@ async function addExperienceToResume(experienceId: number) {
     override_content_md: null,
   })
   try {
-    currentResume.value = await api.saveResumeItems(currentResume.value.resume_id, {
+    await api.saveResumeItems(currentResume.value.resume_id, {
       section_order: currentResume.value.section_order,
       items,
     })
-    await refreshResumes(currentResume.value.resume_id)
+    await refreshResumes()
     notify('已加入当前简历并原子保存')
   } catch (err) {
     notify(err instanceof Error ? err.message : '加入简历失败', 'err')
@@ -372,11 +424,11 @@ async function removeExperienceFromResume(experienceId: number) {
     .filter((i) => i.experience_id !== experienceId)
     .map((item, idx) => ({ ...item, sort_order: idx }))
   try {
-    currentResume.value = await api.saveResumeItems(currentResume.value.resume_id, {
+    await api.saveResumeItems(currentResume.value.resume_id, {
       section_order: currentResume.value.section_order,
       items,
     })
-    await refreshResumes(currentResume.value.resume_id)
+    await refreshResumes()
     notify('已从当前简历移出（母库原经历保留）')
   } catch (err) {
     notify(err instanceof Error ? err.message : '移出失败', 'err')
@@ -399,10 +451,11 @@ async function reorderItemInSection(
   const updatedResume: ResumeDetail = { ...currentResume.value, sections: cloneSections }
   const items = flattenCurrentItems(updatedResume)
   try {
-    currentResume.value = await api.saveResumeItems(currentResume.value.resume_id, {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
       section_order: currentResume.value.section_order,
       items,
     })
+    applyCurrentDetail(updated)
     notify('条目拖拽排序已保存')
   } catch (err) {
     notify(err instanceof Error ? err.message : '排序保存失败', 'err')
@@ -424,10 +477,11 @@ async function moveSectionOrder(category: ExperienceCategory, direction: -1 | 1)
   ;[order[iA], order[iB]] = [order[iB], order[iA]]
 
   try {
-    currentResume.value = await api.saveResumeItems(currentResume.value.resume_id, {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
       section_order: order,
       items: flattenCurrentItems(currentResume.value),
     })
+    applyCurrentDetail(updated)
     notify('板块展示顺序已更新')
   } catch (err) {
     notify(err instanceof Error ? err.message : '调整板块顺序失败', 'err')
@@ -440,24 +494,32 @@ function openOverrideEditor(item: MergedResumeItem) {
   overrideForm.content_md = item.display_content_md
 }
 
+function editedOverride(input: string, displayed: string, stored: string | null) {
+  const value = input.trim()
+  return value === displayed.trim() ? stored : value || null
+}
+
 async function saveItemOverride() {
   if (!currentResume.value || !overrideTarget.value) return
-  const targetExpId = overrideTarget.value.experience_id
+  const target = overrideTarget.value
   const items = flattenCurrentItems(currentResume.value).map((entry) =>
-    entry.experience_id === targetExpId
+    entry.experience_id === target.experience_id
       ? {
           ...entry,
-          override_title: overrideForm.title.trim() || null,
-          override_content_md: overrideForm.content_md.trim() || null,
+          override_title: editedOverride(overrideForm.title, target.display_title, target.override_title),
+          override_content_md: editedOverride(
+            overrideForm.content_md, target.display_content_md, target.override_content_md
+          ),
         }
       : entry
   )
   try {
-    currentResume.value = await api.saveResumeItems(currentResume.value.resume_id, {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
       section_order: currentResume.value.section_order,
       items,
     })
-    overrideTarget.value = null
+    applyCurrentDetail(updated)
+    if (overrideTarget.value === target) overrideTarget.value = null
     notify('局部覆写已保存（不影响母库与其他岗位简历）')
   } catch (err) {
     notify(err instanceof Error ? err.message : '保存覆写失败', 'err')
@@ -467,20 +529,26 @@ async function saveItemOverride() {
 async function handleResetOverride(experienceId: number) {
   if (!currentResume.value) return
   try {
-    currentResume.value = await api.resetItemOverride(currentResume.value.resume_id, experienceId)
+    applyCurrentDetail(await api.resetItemOverride(currentResume.value.resume_id, experienceId))
     notify('已恢复同步母库最新内容')
   } catch (err) {
     notify(err instanceof Error ? err.message : '恢复同步失败', 'err')
   }
 }
 
+function openCreateResume() {
+  if (filterJobCategory.value) newResumeForm.job_category = filterJobCategory.value
+  showNewResumeModal.value = true
+}
+
 async function handleCreateResume() {
   if (!newResumeForm.title.trim()) return
+  const selection = selectedResumeId.value
   try {
     const created = await api.createResume({ ...newResumeForm })
     showNewResumeModal.value = false
     newResumeForm.title = ''
-    await refreshResumes(created.resume_id)
+    await refreshResumes(selectedResumeId.value === selection ? created : undefined)
     notify(`已创建岗位简历「${created.resume_title}」`)
   } catch (err) {
     notify(err instanceof Error ? err.message : '创建简历失败', 'err')
@@ -489,6 +557,7 @@ async function handleCreateResume() {
 
 async function handleDuplicateResume() {
   if (!currentResume.value) return
+  const sourceId = currentResume.value.resume_id
   const newTitle = window.prompt('输入克隆后的新简历名称：', `${currentResume.value.resume_title}（副本）`)
   if (!newTitle?.trim()) return
   const newCat =
@@ -499,7 +568,7 @@ async function handleDuplicateResume() {
       title: newTitle.trim(),
       job_category: newCat.trim(),
     })
-    await refreshResumes(cloned.resume_id)
+    await refreshResumes(selectedResumeId.value === sourceId ? cloned : undefined)
     notify(`已一键克隆为「${cloned.resume_title}」`)
   } catch (err) {
     notify(err instanceof Error ? err.message : '克隆失败', 'err')
@@ -513,7 +582,6 @@ async function handleDeleteCurrentResume() {
   }
   try {
     await api.deleteResume(currentResume.value.resume_id)
-    currentResume.value = null
     await refreshResumes()
     notify('简历版本已删除')
   } catch (err) {
@@ -524,14 +592,14 @@ async function handleDeleteCurrentResume() {
 async function switchTemplate(tpl: TemplatePresetMeta) {
   if (!currentResume.value) return
   try {
-    currentResume.value = await api.updateResume(currentResume.value.resume_id, {
+    await api.updateResume(currentResume.value.resume_id, {
       template_id: tpl.id,
       theme_config: {
         ...currentResume.value.theme_config,
         primaryColor: tpl.defaultColor,
       },
     })
-    await refreshResumes(currentResume.value.resume_id)
+    await refreshResumes()
   } catch (err) {
     notify(err instanceof Error ? err.message : '切换模板失败', 'err')
   }
@@ -541,9 +609,7 @@ async function updateTheme(patch: Partial<ResumeDetail['theme_config']>) {
   if (!currentResume.value) return
   const nextTheme = { ...currentResume.value.theme_config, ...patch }
   try {
-    currentResume.value = await api.updateResume(currentResume.value.resume_id, {
-      theme_config: nextTheme,
-    })
+    applyCurrentDetail(await api.updateResume(currentResume.value.resume_id, { theme_config: nextTheme }))
   } catch (err) {
     notify(err instanceof Error ? err.message : '更新主题失败', 'err')
   }
@@ -614,7 +680,8 @@ function handlePrintPdf() {
         <!-- 多岗位简历版本切换区 -->
         <div class="ml-3 flex items-center gap-1.5 border-l border-slate-200 pl-3">
           <select
-            v-model="filterJobCategory"
+            :value="filterJobCategory"
+            @change="changeJobCategory(($event.target as HTMLSelectElement).value)"
             class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-700"
             title="按岗位分类筛选"
           >
@@ -623,9 +690,10 @@ function handlePrintPdf() {
           </select>
 
           <select
-            :value="currentResume?.resume_id || ''"
+            :value="selectedResumeId ?? ''"
+            aria-label="简历版本"
             class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 max-w-52"
-            @change="refreshResumes(Number(($event.target as HTMLSelectElement).value))"
+            @change="selectResume(Number(($event.target as HTMLSelectElement).value))"
           >
             <option v-if="filteredResumes.length === 0" value="">暂无简历版本</option>
             <option v-for="r in filteredResumes" :key="r.id" :value="r.id">
@@ -637,7 +705,7 @@ function handlePrintPdf() {
             type="button"
             class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
             title="新建岗位简历版本"
-            @click="showNewResumeModal = true"
+            @click="openCreateResume"
           >
             <FilePlus2 class="h-3.5 w-3.5" /> 新建
           </button>
@@ -864,7 +932,8 @@ function handlePrintPdf() {
               <button
                 v-if="!selectedExpIds.has(exp.id)"
                 type="button"
-                class="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                :disabled="!currentResume"
+                class="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
                 @click="addExperienceToResume(exp.id)"
               >
                 + 加入简历
@@ -927,13 +996,25 @@ function handlePrintPdf() {
           v-else
           class="no-print h-full flex flex-col items-center justify-center text-slate-500 text-sm gap-3"
         >
-          <p>请先新建一份岗位简历，或点击右上角“加载演示数据”快速体验</p>
+          <p v-if="selectedResumeId !== null">{{ detailError || '正在读取所选简历…' }}</p>
+          <p v-else-if="loading">正在加载工作台…</p>
+          <p v-else-if="filterJobCategory">“{{ filterJobCategory }}”暂无简历，可以新建一份或切换到其他岗位。</p>
+          <p v-else>请先新建一份岗位简历，或点击右上角“加载演示数据”快速体验</p>
           <button
+            v-if="detailError"
+            type="button"
+            class="text-xs text-blue-700 underline"
+            @click="selectResume()"
+          >
+            重新读取简历
+          </button>
+          <button
+            v-else-if="!loading && selectedResumeId === null"
             type="button"
             class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-            @click="showNewResumeModal = true"
+            @click="openCreateResume"
           >
-            新建第一份岗位简历
+            新建岗位简历
           </button>
         </div>
       </main>
@@ -1189,7 +1270,7 @@ function handlePrintPdf() {
         <div>
           <h3 class="font-semibold text-slate-900">局部覆写本简历条目（不影响经历母库）</h3>
           <p class="text-xs text-slate-500 mt-0.5">
-            针对「{{ currentResume?.resume_title }}」微调侧重点，后续可随时一键恢复同步母库。
+            只修改需要为「{{ currentResume?.resume_title }}」定制的字段。清空某一项即可恢复该项与母库同步。
           </p>
         </div>
         <form class="space-y-3 text-sm" @submit.prevent="saveItemOverride">

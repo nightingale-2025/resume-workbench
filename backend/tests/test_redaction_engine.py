@@ -117,3 +117,11 @@ def test_invalid_regex_and_unsupported_builtin_type() -> None:
 
     with pytest.raises(ValueError, match="不支持的内置脱敏规则类型"):
         BuiltinRegexRule("unknown_type")
+
+
+def test_audit_detects_known_name_without_any_builtin_pattern() -> None:
+    dto = _sample_render_dto("只包含公开项目描述")
+    dto.profile = ProfileDTO(name="示例姓名")
+    result = LocalRedactionPipeline().execute(dto)
+    assert result.has_unredacted_pii()
+    assert result.residual_profile_fields == ["基础信息-姓名"]
