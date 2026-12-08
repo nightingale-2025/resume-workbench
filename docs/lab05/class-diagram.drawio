@@ -157,11 +157,11 @@
         <mxCell id="r_prof_res" value="拥有" style="endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_profile" target="cls_resume">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_prof_res_s" value="1 owner" style="edgeLabel;html=1;align=left;verticalAlign=bottom;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
-          <mxGeometry x="-0.78" relative="1" as="geometry"><mxPoint y="-8" as="offset" /></mxGeometry>
+        <mxCell id="r_prof_res_s" value="1" style="edgeLabel;html=1;align=left;verticalAlign=bottom;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
+          <mxGeometry x="-0.72" relative="1" as="geometry"><mxPoint y="-10" as="offset" /></mxGeometry>
         </mxCell>
-        <mxCell id="r_prof_res_t" value="0..* resumes" style="edgeLabel;html=1;align=right;verticalAlign=bottom;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
-          <mxGeometry x="0.78" relative="1" as="geometry"><mxPoint y="-8" as="offset" /></mxGeometry>
+        <mxCell id="r_prof_res_t" value="0..*" style="edgeLabel;html=1;align=right;verticalAlign=top;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
+          <mxGeometry x="0.72" relative="1" as="geometry"><mxPoint y="12" as="offset" /></mxGeometry>
         </mxCell>
 
         <!-- 组合：Resume 组合 ResumeItem -->
@@ -180,10 +180,10 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="r_item_exp_s" value="0..*" style="edgeLabel;html=1;align=right;verticalAlign=bottom;fontSize=10;fontColor=#C2410C;" vertex="1" connectable="0" parent="r_item_exp">
-          <mxGeometry x="-0.78" relative="1" as="geometry"><mxPoint y="-8" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.72" relative="1" as="geometry"><mxPoint y="-10" as="offset" /></mxGeometry>
         </mxCell>
-        <mxCell id="r_item_exp_t" value="1 master" style="edgeLabel;html=1;align=left;verticalAlign=bottom;fontSize=10;fontColor=#C2410C;" vertex="1" connectable="0" parent="r_item_exp">
-          <mxGeometry x="0.78" relative="1" as="geometry"><mxPoint y="-8" as="offset" /></mxGeometry>
+        <mxCell id="r_item_exp_t" value="1" style="edgeLabel;html=1;align=left;verticalAlign=top;fontSize=10;fontColor=#C2410C;" vertex="1" connectable="0" parent="r_item_exp">
+          <mxGeometry x="0.72" relative="1" as="geometry"><mxPoint y="12" as="offset" /></mxGeometry>
         </mxCell>
 
         <!-- 依赖：LocalRedactionPipeline 只读依赖 Resume (<<use>>) -->
