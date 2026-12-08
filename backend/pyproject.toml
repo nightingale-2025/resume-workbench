@@ -1,6 +1,6 @@
 [project]
 name = "resume-workbench-backend"
-version = "0.1.0"
+version = "1.1.0"
 description = "面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台后端"
 requires-python = ">=3.10"
 

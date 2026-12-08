@@ -8,18 +8,23 @@ from app.core.database import create_db_engine, create_session_factory, init_db
 from app.core.exceptions import DuplicateItemError, EntityNotFoundError, ValidationDomainError
 from app.routers.api import router as api_router
 
+ALLOWED_CORS_ORIGINS = [
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+]
+
 
 def create_app(database_url: str | None = None) -> FastAPI:
     """应用工厂函数：支持按环境或集成测试注入不同数据库连接串。"""
     app = FastAPI(
         title="Resume Workbench API",
         description="面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台后端服务",
-        version="1.0.0",
+        version="1.1.0",
     )
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=ALLOWED_CORS_ORIGINS,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

@@ -1,160 +1,206 @@
-<mxfile host="app.diagrams.net" modified="2026-11-03T10:00:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
+<mxfile host="app.diagrams.net" modified="2026-12-08T19:30:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
   <diagram id="seq-local-redaction" name="时序图2-本地隐私脱敏与AI协作导出">
-    <mxGraphModel dx="1140" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="700" math="0" shadow="0">
+    <mxGraphModel dx="1160" dy="790" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1140" pageHeight="770" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
         <!-- 标题 -->
         <mxCell id="seq2_title" value="时序图 2：本地隐私脱敏对比预览与 AI 协作导出流程（纯浏览器本地执行）" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
-          <mxGeometry x="220" y="10" width="680" height="28" as="geometry" />
+          <mxGeometry x="220" y="8" width="700" height="28" as="geometry" />
         </mxCell>
 
         <!-- 本地安全沙箱虚线边框 -->
         <mxCell id="sandbox_box" value="浏览器本地安全沙箱（零外部网络请求，敏感原文不出本机）" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=right;spacingRight=12;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#15803D;" vertex="1" parent="1">
-          <mxGeometry x="200" y="42" width="895" height="630" as="geometry" />
+          <mxGeometry x="200" y="42" width="905" height="705" as="geometry" />
         </mxCell>
 
-        <!-- 5 条生命线头部 -->
-        <mxCell id="lf2_user" value="求职/升学用户" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;fillColor=#E2E8F0;strokeColor=#334155;" vertex="1" parent="1">
-          <mxGeometry x="35" y="70" width="120" height="44" as="geometry" />
+        <!-- 5 条生命线头部（参与者使用标准 umlActor） -->
+        <mxCell id="lf2_user" value="求职/升学用户" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=11;fillColor=#E2E8F0;strokeColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="80" y="64" width="30" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="lf2_modal" value="RedactionModal&#xa;(对比预览弹窗)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+        <mxCell id="lf2_modal" value="RedactionModal&#xa;(对比预览弹窗)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
           <mxGeometry x="220" y="70" width="145" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="lf2_pipe" value="LocalRedactionPipeline&#xa;(脱敏管道引擎)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
+        <mxCell id="lf2_pipe" value="LocalRedactionPipeline&#xa;(脱敏管道引擎)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
           <mxGeometry x="445" y="70" width="165" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="lf2_rules" value="RuleStrategies&#xa;(PII/内置正则/自定义词典)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;fillColor=#EDE9FE;strokeColor=#6D28D9;" vertex="1" parent="1">
+        <mxCell id="lf2_rules" value="RedactionRuleStrategy&#xa;(PII/内置正则/自定义词典)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#EDE9FE;strokeColor=#6D28D9;" vertex="1" parent="1">
           <mxGeometry x="690" y="70" width="175" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="lf2_clip" value="Clipboard API&#xa;(系统剪贴板)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
-          <mxGeometry x="940" y="70" width="135" height="44" as="geometry" />
+        <mxCell id="lf2_clip" value="Clipboard API&#xa;(系统剪贴板)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="945" y="70" width="135" height="44" as="geometry" />
         </mxCell>
 
         <!-- 生命线虚线 -->
         <mxCell id="ln2_user" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="95" y="114" as="sourcePoint" />
-            <mxPoint x="95" y="655" as="targetPoint" />
+            <mxPoint x="95" y="136" as="sourcePoint" />
+            <mxPoint x="95" y="730" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="ln2_modal" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="292" y="114" as="sourcePoint" />
-            <mxPoint x="292" y="655" as="targetPoint" />
+            <mxPoint x="292" y="730" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="ln2_pipe" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="527" y="114" as="sourcePoint" />
-            <mxPoint x="527" y="655" as="targetPoint" />
+            <mxPoint x="527" y="730" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="ln2_rules" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="777" y="114" as="sourcePoint" />
-            <mxPoint x="777" y="655" as="targetPoint" />
+            <mxPoint x="777" y="730" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="ln2_clip" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1007" y="114" as="sourcePoint" />
-            <mxPoint x="1007" y="655" as="targetPoint" />
+            <mxPoint x="1012" y="114" as="sourcePoint" />
+            <mxPoint x="1012" y="730" as="targetPoint" />
           </mxGeometry>
+        </mxCell>
+
+        <!-- 激活条（Activation Bars） -->
+        <mxCell id="act2_modal_1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="286" y="150" width="12" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="act2_pipe_1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="521" y="176" width="12" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="act2_rules_1" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="771" y="268" width="12" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="act2_modal_2" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="286" y="484" width="12" height="222" as="geometry" />
+        </mxCell>
+        <mxCell id="act2_clip_2" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="1006" y="510" width="12" height="164" as="geometry" />
+        </mxCell>
+
+        <!-- loop 片段：遍历策略链 -->
+        <mxCell id="frag_loop" value="loop  [遍历所有已启用脱敏策略]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#6D28D9;fontSize=11;fontStyle=1;fontColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="455" y="242" width="385" height="84" as="geometry" />
         </mxCell>
 
         <!-- opt 片段：拼接 AI Prompt -->
         <mxCell id="frag_opt" value="opt  [用户勾选附加 AI 润色 Prompt 模板]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=235;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#0284C7;fontSize=11;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
-          <mxGeometry x="235" y="395" width="350" height="65" as="geometry" />
+          <mxGeometry x="235" y="400" width="350" height="66" as="geometry" />
         </mxCell>
 
         <!-- alt 片段：剪贴板写入与降级 -->
         <mxCell id="frag_clip_alt" value="alt  [剪贴板权限结果]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=145;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#B45309;fontSize=11;fontStyle=1;fontColor=#B45309;" vertex="1" parent="1">
-          <mxGeometry x="55" y="510" width="995" height="140" as="geometry" />
+          <mxGeometry x="55" y="538" width="1005" height="180" as="geometry" />
         </mxCell>
         <mxCell id="frag_clip_div" style="endArrow=none;dashed=1;html=1;strokeColor=#B45309;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="55" y="585" as="sourcePoint" />
-            <mxPoint x="1050" y="585" as="targetPoint" />
+            <mxPoint x="55" y="628" as="sourcePoint" />
+            <mxPoint x="1060" y="628" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="lbl_clip_ok" value="[写入成功]" style="text;html=1;fontSize=10;fontColor=#047857;align=left;" vertex="1" parent="1">
-          <mxGeometry x="62" y="534" width="90" height="18" as="geometry" />
+          <mxGeometry x="62" y="562" width="90" height="18" as="geometry" />
         </mxCell>
         <mxCell id="lbl_clip_fail" value="[权限受限降级]" style="text;html=1;fontSize=10;fontColor=#B91C1C;align=left;" vertex="1" parent="1">
-          <mxGeometry x="62" y="590" width="110" height="18" as="geometry" />
+          <mxGeometry x="62" y="632" width="110" height="18" as="geometry" />
         </mxCell>
 
         <!-- 消息箭头 -->
-        <mxCell id="s2_m1" value="1. 点击“本地脱敏导出”" style="endArrow=block;endFill=1;html=1;strokeColor=#1E293B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="s2_m1" value="1. 点击“本地脱敏给 AI”" style="endArrow=block;endFill=1;html=1;strokeColor=#1E293B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="95" y="145" as="sourcePoint" />
-            <mxPoint x="292" y="145" as="targetPoint" />
+            <mxPoint x="95" y="152" as="sourcePoint" />
+            <mxPoint x="286" y="152" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m2" value="2. execute(resumeDTO, enabledRules)" style="endArrow=block;endFill=1;html=1;strokeColor=#047857;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+        <mxCell id="s2_m2" value="2. execute(resumeDTO, promptPresetId)" style="endArrow=block;endFill=1;html=1;strokeColor=#047857;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="292" y="178" as="sourcePoint" />
-            <mxPoint x="527" y="178" as="targetPoint" />
+            <mxPoint x="298" y="178" as="sourcePoint" />
+            <mxPoint x="521" y="178" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m3" value="3. 组装结构化明文 Markdown (本地自调用)" style="endArrow=block;endFill=1;html=1;strokeColor=#047857;fontSize=11;labelBackgroundColor=#F0FDF4;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1">
+        <mxCell id="s2_m3" value="3. renderResumeToMarkdown(resumeDTO)" style="endArrow=block;endFill=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#F0FDF4;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="527" y="202" as="sourcePoint" />
-            <mxPoint x="527" y="226" as="targetPoint" />
+            <mxPoint x="533" y="200" as="sourcePoint" />
+            <mxPoint x="533" y="224" as="targetPoint" />
             <Array as="points">
-              <mxPoint x="572" y="202" />
-              <mxPoint x="572" y="226" />
+              <mxPoint x="580" y="200" />
+              <mxPoint x="580" y="224" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m4" value="4. 依次执行策略链 (ProfilePII → 内置正则 → 自定义词典)" style="endArrow=block;endFill=1;html=1;strokeColor=#6D28D9;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+        <mxCell id="s2_m4" value="4. strategy.scan(originalMd)" style="endArrow=block;endFill=1;html=1;strokeColor=#6D28D9;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="527" y="262" as="sourcePoint" />
-            <mxPoint x="777" y="262" as="targetPoint" />
+            <mxPoint x="533" y="274" as="sourcePoint" />
+            <mxPoint x="771" y="274" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m5" value="5. 返回脱敏文本与命中位置 matches[]" style="endArrow=open;dashed=1;html=1;strokeColor=#6D28D9;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+        <mxCell id="s2_m5" value="5. 返回候选命中 RawMatch[]" style="endArrow=open;dashed=1;html=1;strokeColor=#6D28D9;fontSize=10;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="777" y="298" as="sourcePoint" />
-            <mxPoint x="527" y="298" as="targetPoint" />
+            <mxPoint x="771" y="306" as="sourcePoint" />
+            <mxPoint x="533" y="306" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m6" value="6. 返回 RedactionResult (含 totalHits 与对比数据)" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+        <mxCell id="s2_m6" value="6. 返回 RedactionResult（含零残留审计）" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="527" y="332" as="sourcePoint" />
-            <mxPoint x="292" y="332" as="targetPoint" />
+            <mxPoint x="521" y="348" as="sourcePoint" />
+            <mxPoint x="298" y="348" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m7" value="7. 渲染左右并排原文/脱敏高亮对比视图" style="endArrow=open;dashed=1;html=1;strokeColor=#1D4ED8;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="s2_m7" value="7. 渲染双栏原文/脱敏高亮对比视图" style="endArrow=open;dashed=1;html=1;strokeColor=#1D4ED8;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="292" y="366" as="sourcePoint" />
-            <mxPoint x="95" y="366" as="targetPoint" />
+            <mxPoint x="286" y="376" as="sourcePoint" />
+            <mxPoint x="95" y="376" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m8" value="8. attachPrompt(redactedMd, presetId)" style="endArrow=block;endFill=1;html=1;strokeColor=#0369A1;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+        <mxCell id="s2_m8" value="8. 拼接所选 AI Prompt 前缀生成 exportPayload" style="endArrow=block;endFill=1;html=1;strokeColor=#0369A1;fontSize=10;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="292" y="438" as="sourcePoint" />
-            <mxPoint x="527" y="438" as="targetPoint" />
+            <mxPoint x="292" y="444" as="sourcePoint" />
+            <mxPoint x="527" y="444" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m9" value="9. 核对无误后点击“一键复制” → writeText(exportPayload)" style="endArrow=block;endFill=1;html=1;strokeColor=#B45309;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+
+        <!-- 复制调用链：严格经由 RedactionModal 转发至 Clipboard API -->
+        <mxCell id="s2_m9a" value="9a. 点击“一键复制”" style="endArrow=block;endFill=1;html=1;strokeColor=#B45309;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="95" y="488" as="sourcePoint" />
-            <mxPoint x="1007" y="488" as="targetPoint" />
+            <mxPoint x="286" y="488" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m10" value="10a. 复制成功 → Toast 提示用户可直接粘贴至外部 AI" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=11;fontColor=#047857;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="s2_m9b" value="9b. navigator.clipboard.writeText(exportPayload)" style="endArrow=block;endFill=1;html=1;strokeColor=#B45309;fontSize=11;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1007" y="558" as="sourcePoint" />
-            <mxPoint x="95" y="558" as="targetPoint" />
+            <mxPoint x="298" y="514" as="sourcePoint" />
+            <mxPoint x="1006" y="514" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2_m11" value="10b. 自动全选脱敏文本框，提示 Ctrl+C 手动复制" style="endArrow=open;dashed=1;html=1;strokeColor=#B91C1C;fontSize=11;fontColor=#B91C1C;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+
+        <!-- 成功分支 -->
+        <mxCell id="s2_m10a" value="10a. Promise resolved" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;fontColor=#047857;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1007" y="622" as="sourcePoint" />
-            <mxPoint x="95" y="622" as="targetPoint" />
+            <mxPoint x="1006" y="582" as="sourcePoint" />
+            <mxPoint x="298" y="582" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s2_m10b" value="11a. Toast 复制成功" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;fontColor=#047857;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="286" y="608" as="sourcePoint" />
+            <mxPoint x="95" y="608" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 降级分支 -->
+        <mxCell id="s2_m11a" value="10b. Promise rejected (权限受限)" style="endArrow=open;dashed=1;html=1;strokeColor=#B91C1C;fontSize=10;fontColor=#B91C1C;labelBackgroundColor=#F0FDF4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1006" y="662" as="sourcePoint" />
+            <mxPoint x="298" y="662" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s2_m11b" value="11b. 全选文本框提示 Ctrl+C" style="endArrow=open;dashed=1;html=1;strokeColor=#B91C1C;fontSize=10;fontColor=#B91C1C;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="286" y="694" as="sourcePoint" />
+            <mxPoint x="95" y="694" as="targetPoint" />
           </mxGeometry>
         </mxCell>
       </root>

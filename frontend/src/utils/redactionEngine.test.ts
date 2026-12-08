@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runLocalRedaction } from './redactionEngine'
+import { LocalRedactionPipeline, runLocalRedaction } from './redactionEngine'
 import type { ResumeDetail } from '../types/resume'
 
 function makeSampleResume(contentMd: string): ResumeDetail {
@@ -107,11 +107,88 @@ describe('前端本地隐私脱敏管道 (redactionEngine)', () => {
     const resume = makeSampleResume('一段公开项目描述')
     resume.profile.phone = '+1 202 555 0100'
     const result = runLocalRedaction(resume, {
-      enableProfilePii: false, enableBuiltinPhone: true, enableBuiltinEmail: true,
-      enableBuiltinIdCard: true, enableBuiltinUrl: true, customRules: [],
+      enableProfilePii: false,
+      enableBuiltinPhone: true,
+      enableBuiltinEmail: true,
+      enableBuiltinIdCard: true,
+      enableBuiltinUrl: true,
+      customRules: [],
     })
     expect(result.exportPayload).toContain(resume.profile.name)
     expect(result.hasUnredactedPii).toBe(true)
     expect(result.residualPiiTypes.sort()).toEqual(['姓名', '手机号'])
+  })
+
+  it('异常边界：单条非法正则规则被安全隔离，且高优先级策略覆盖重叠区间', () => {
+    const resume = makeSampleResume('- 联系邮箱 linqf@jnu.edu.cn，参与项目暨南大学网络空间安全学院研究。')
+    const pipeline = LocalRedactionPipeline.buildDefault(resume.profile, {
+      enableProfilePii: true,
+      enableBuiltinPhone: true,
+      enableBuiltinEmail: true,
+      enableBuiltinIdCard: true,
+      enableBuiltinUrl: true,
+      customRules: [
+        {
+          id: 10,
+          name: '坏正则',
+          pattern: '[unclosed(',
+          replacement: '[ERR]',
+          match_type: 'regex',
+          enabled: true,
+        },
+        {
+          id: 11,
+          name: '长词优先',
+          pattern: '暨南大学网络空间安全学院',
+          replacement: '[某网安学院]',
+          match_type: 'exact',
+          enabled: true,
+        },
+        {
+          id: 12,
+          name: '短词重叠',
+          pattern: '暨南大学',
+          replacement: '[某高校]',
+          match_type: 'exact',
+          enabled: true,
+        },
+      ],
+    })
+    const result = pipeline.execute(resume)
+    expect(result.hasUnredactedPii).toBe(false)
+    expect(result.redactedMarkdown).toContain('[某网安学院]')
+    expect(result.redactedMarkdown).toContain('[电子邮箱]')
+  })
+
+  it('性能基准（SRS NFR-01）：5,000 字规模简历纯本地脱敏耗时 <= 50ms', () => {
+    const bigBlock = '- 负责 Orion-2026 分布式网关研发，联系邮箱 dev@jnu.edu.cn，仓库 https://demo.jnu.org/gw。\n'.repeat(
+      110
+    )
+    const resume = makeSampleResume(bigBlock)
+    expect(bigBlock.length).toBeGreaterThan(5000)
+
+    const t0 = performance.now()
+    const result = runLocalRedaction(resume, {
+      enableProfilePii: true,
+      enableBuiltinPhone: true,
+      enableBuiltinEmail: true,
+      enableBuiltinIdCard: true,
+      enableBuiltinUrl: true,
+      customRules: [
+        {
+          id: 1,
+          name: '代号',
+          pattern: 'Orion-\\d{4}',
+          replacement: '[内部项目代号]',
+          match_type: 'regex',
+          enabled: true,
+        },
+      ],
+    })
+    const elapsedMs = performance.now() - t0
+
+    expect(result.hasUnredactedPii).toBe(false)
+    expect(result.totalHits).toBeGreaterThan(200)
+    expect(elapsedMs).toBeLessThanOrEqual(50)
   })
 })

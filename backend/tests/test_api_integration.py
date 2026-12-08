@@ -1,6 +1,6 @@
-"""实验 9（指导书标实验 10）：前后端 RESTful API 接口集成测试套件。
+"""实验 9：前后端 RESTful API 接口集成测试套件。
 
-使用 FastAPI TestClient（底层基于 httpx）对完整请求链路
+使用 FastAPI TestClient（底层基于 httpx2）对完整请求链路
 （HTTP -> Router -> Pydantic -> Service -> SQLAlchemy ORM -> SQLite）进行集成验证。
 """
 
@@ -27,7 +27,7 @@ def api_client(tmp_path: Path) -> Generator[TestClient, None, None]:
 
 def test_it01_health_openapi_and_profile_endpoints(api_client: TestClient) -> None:
     """IT-01：健康检查、Swagger 文档接口及个人基础信息读写与校验集成测试。"""
-    assert api_client.get("/api/health").json() == {"status": "ok", "version": "1.0.0"}
+    assert api_client.get("/api/health").json() == {"status": "ok", "version": "1.1.0"}
     assert api_client.get("/docs").status_code == 200
     assert "/api/resumes/{resume_id}/items" in api_client.get("/openapi.json").json()["paths"]
 
@@ -456,3 +456,38 @@ def test_backup_keeps_items_outside_a_partial_section_order(api_client: TestClie
     restored = next(r for r in exported["resumes"] if r["resume_title"] == source["resume_title"])
     assert restored["section_order"][0] == "education"
     assert len(restored["items"]) == len(source["items"]) > 1
+
+
+def test_it09_cors_whitelist_security_and_boundary_guards(api_client: TestClient) -> None:
+    """IT-09：安全与边界值集成测试（CORS 本地白名单、SQL 注入参数化防护、长度与日期上界）。"""
+    # 1. CORS 白名单仅放行本地开发源，拒绝任意外部源
+    ok_cors = api_client.get("/api/health", headers={"Origin": "http://127.0.0.1:5173"})
+    assert ok_cors.headers.get("access-control-allow-origin") == "http://127.0.0.1:5173"
+    evil_cors = api_client.get("/api/health", headers={"Origin": "https://evil.example.com"})
+    assert "access-control-allow-origin" not in evil_cors.headers
+
+    # 2. 边界值：标题超长（101 字符 > max=100）与非法月份（2026-13）返回 HTTP 422
+    assert (
+        api_client.post(
+            "/api/experiences",
+            json={"category": "project", "title": "A" * 101, "start_date": "2026-01"},
+        ).status_code
+        == 422
+    )
+    assert (
+        api_client.post(
+            "/api/experiences",
+            json={"category": "project", "title": "合法标题", "start_date": "2026-13"},
+        ).status_code
+        == 422
+    )
+
+    # 3. 边界值：空规则包（0 条 < min=1）返回 HTTP 422
+    assert api_client.post("/api/redaction-rules/import", json={"rules": []}).status_code == 422
+
+    # 4. SQL 注入字符串在 ORM 参数化查询下作为普通字面量安全处理
+    api_client.post("/api/seed-demo")
+    sqli = api_client.get("/api/experiences", params={"q": "' OR 1=1 --; DROP TABLE experiences;"})
+    assert sqli.status_code == 200
+    assert sqli.json() == []
+    assert len(api_client.get("/api/experiences").json()) == 6
