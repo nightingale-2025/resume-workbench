@@ -64,7 +64,7 @@ export const AI_PROMPT_PRESETS: Array<{ id: string; label: string; prefix: strin
   },
 ]
 
-interface RawMatch {
+export interface RawMatch {
   ruleName: string
   original: string
   replacement: string
@@ -73,7 +73,12 @@ interface RawMatch {
   priority: number
 }
 
-const BUILTIN_PATTERNS = {
+export type BuiltinPiiType = 'phone' | 'email' | 'idCard' | 'url'
+
+const BUILTIN_PATTERNS: Record<
+  BuiltinPiiType,
+  { label: string; name: string; regex: RegExp; replacement: string }
+> = {
   phone: {
     label: '手机号',
     name: '内置-手机号',
@@ -102,6 +107,79 @@ const BUILTIN_PATTERNS = {
 
 function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function scanRegex(
+  text: string,
+  regex: RegExp,
+  ruleName: string,
+  replacement: string,
+  priority: number
+): RawMatch[] {
+  const hits: RawMatch[] = []
+  const cloned = new RegExp(
+    regex.source,
+    regex.flags.includes('g') ? regex.flags : `${regex.flags}g`
+  )
+  let match: RegExpExecArray | null
+  while ((match = cloned.exec(text)) !== null) {
+    if (match[0].length === 0) {
+      cloned.lastIndex += 1
+      continue
+    }
+    hits.push({
+      ruleName,
+      original: match[0],
+      replacement,
+      start: match.index,
+      end: match.index + match[0].length,
+      priority,
+    })
+  }
+  return hits
+}
+
+function mergeNonOverlapping(candidates: RawMatch[]): RawMatch[] {
+  const sorted = [...candidates].sort((a, b) => {
+    if (a.start !== b.start) return a.start - b.start
+    if (a.priority !== b.priority) return a.priority - b.priority
+    return b.end - b.start - (a.end - a.start)
+  })
+  const accepted: RawMatch[] = []
+  let lastEnd = -1
+  for (const item of sorted) {
+    if (item.start >= lastEnd) {
+      accepted.push(item)
+      lastEnd = item.end
+    }
+  }
+  return accepted
+}
+
+function profilePiiFields(profile: UserProfile) {
+  return [
+    { label: '姓名', literal: profile.name.trim(), replacement: '[候选人姓名]' },
+    { label: '手机号', literal: profile.phone.trim(), replacement: '[手机号]' },
+    { label: '邮箱', literal: profile.email.trim(), replacement: '[电子邮箱]' },
+    ...profile.links.map(({ url }) => ({
+      label: '主页链接',
+      literal: url.trim(),
+      replacement: '[个人链接]',
+    })),
+  ]
+    .filter((field) => field.literal)
+    .sort((a, b) => b.literal.length - a.literal.length)
+}
+
+function residualPiiTypes(text: string, fields: ReturnType<typeof profilePiiFields>) {
+  const labels = new Set<string>()
+  for (const { label, literal } of fields) {
+    if (text.includes(literal)) labels.add(label)
+  }
+  for (const { label, regex } of Object.values(BUILTIN_PATTERNS)) {
+    if (new RegExp(regex.source).test(text)) labels.add(label)
+  }
+  return [...labels]
 }
 
 export function renderResumeToMarkdown(resume: ResumeDetail): string {
@@ -145,167 +223,165 @@ export function renderResumeToMarkdown(resume: ResumeDetail): string {
   return `${lines.join('\n').trim()}\n`
 }
 
-function scanRegex(
-  text: string,
-  regex: RegExp,
-  ruleName: string,
-  replacement: string,
-  priority: number
-): RawMatch[] {
-  const hits: RawMatch[] = []
-  const cloned = new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : `${regex.flags}g`)
-  let match: RegExpExecArray | null
-  while ((match = cloned.exec(text)) !== null) {
-    if (match[0].length === 0) {
-      cloned.lastIndex += 1
-      continue
-    }
-    hits.push({
-      ruleName,
-      original: match[0],
-      replacement,
-      start: match.index,
-      end: match.index + match[0].length,
-      priority,
-    })
+/** 策略模式抽象接口（与实验 5 类图及后端 RedactionRuleStrategy 保持一致）。 */
+export interface RedactionRuleStrategy {
+  readonly ruleName: string
+  readonly priority: number
+  readonly enabled: boolean
+  scan(text: string): RawMatch[]
+}
+
+/** 阶段 1 策略：个人基础信息显式 PII 替换（按词长降序优先）。 */
+export class ProfilePiiRule implements RedactionRuleStrategy {
+  readonly ruleName = '基础信息显式PII'
+  readonly priority = 10
+  readonly enabled: boolean
+  private readonly fields: ReturnType<typeof profilePiiFields>
+
+  constructor(profile: UserProfile, enabled = true) {
+    this.fields = profilePiiFields(profile)
+    this.enabled = enabled
   }
-  return hits
-}
 
-function mergeNonOverlapping(candidates: RawMatch[]): RawMatch[] {
-  const sorted = [...candidates].sort((a, b) => {
-    if (a.start !== b.start) return a.start - b.start
-    if (a.priority !== b.priority) return a.priority - b.priority
-    return b.end - b.start - (a.end - a.start)
-  })
-  const accepted: RawMatch[] = []
-  let lastEnd = -1
-  for (const item of sorted) {
-    if (item.start >= lastEnd) {
-      accepted.push(item)
-      lastEnd = item.end
-    }
-  }
-  return accepted
-}
-
-function profilePiiFields(profile: UserProfile) {
-  return [
-    { label: '姓名', literal: profile.name.trim(), replacement: '[候选人姓名]' },
-    { label: '手机号', literal: profile.phone.trim(), replacement: '[手机号]' },
-    { label: '邮箱', literal: profile.email.trim(), replacement: '[电子邮箱]' },
-    ...profile.links.map(({ url }) => ({
-      label: '主页链接', literal: url.trim(), replacement: '[个人链接]',
-    })),
-  ].filter((field) => field.literal).sort((a, b) => b.literal.length - a.literal.length)
-}
-
-function residualPiiTypes(text: string, fields: ReturnType<typeof profilePiiFields>) {
-  const labels = new Set<string>()
-  for (const { label, literal } of fields) {
-    if (text.includes(literal)) labels.add(label)
-  }
-  for (const { label, regex } of Object.values(BUILTIN_PATTERNS)) {
-    if (new RegExp(regex.source).test(text)) labels.add(label)
-  }
-  return [...labels]
-}
-
-export function auditUnredactedPii(text: string, profile?: UserProfile): boolean {
-  return residualPiiTypes(text, profile ? profilePiiFields(profile) : []).length > 0
-}
-
-/**
- * 纯浏览器本地隐私脱敏管道（M6）——零外部网络传输。
- */
-export function runLocalRedaction(
-  resume: ResumeDetail,
-  options: RedactionOptions
-): RedactionResult {
-  const originalMarkdown = renderResumeToMarkdown(resume)
-  const candidates: RawMatch[] = []
-  const fields = profilePiiFields(resume.profile)
-
-  // 阶段 1：基础信息显式 PII 源（按词长降序优先）
-  if (options.enableProfilePii) {
-    for (const pair of fields) {
-      candidates.push(
+  scan(text: string): RawMatch[] {
+    if (!this.enabled) return []
+    const hits: RawMatch[] = []
+    for (const pair of this.fields) {
+      hits.push(
         ...scanRegex(
-          originalMarkdown,
+          text,
           new RegExp(escapeRegExp(pair.literal), 'g'),
           `基础信息-${pair.label}`,
           pair.replacement,
-          10
+          this.priority
         )
       )
     }
+    return hits
+  }
+}
+
+/** 阶段 2 策略：内置常见 PII 正则规则。 */
+export class BuiltinRegexRule implements RedactionRuleStrategy {
+  readonly ruleName: string
+  readonly priority = 20
+  readonly enabled: boolean
+  private readonly regex: RegExp
+  private readonly replacement: string
+
+  constructor(type: BuiltinPiiType, enabled = true) {
+    const spec = BUILTIN_PATTERNS[type]
+    this.ruleName = spec.name
+    this.regex = spec.regex
+    this.replacement = spec.replacement
+    this.enabled = enabled
   }
 
-  // 阶段 2：内置正则脱敏规则
-  if (options.enableBuiltinPhone) {
-    candidates.push(
-      ...scanRegex(
-        originalMarkdown,
-        BUILTIN_PATTERNS.phone.regex,
-        BUILTIN_PATTERNS.phone.name,
-        BUILTIN_PATTERNS.phone.replacement,
-        20
-      )
-    )
+  scan(text: string): RawMatch[] {
+    if (!this.enabled) return []
+    return scanRegex(text, this.regex, this.ruleName, this.replacement, this.priority)
   }
-  if (options.enableBuiltinEmail) {
-    candidates.push(
-      ...scanRegex(
-        originalMarkdown,
-        BUILTIN_PATTERNS.email.regex,
-        BUILTIN_PATTERNS.email.name,
-        BUILTIN_PATTERNS.email.replacement,
-        20
-      )
-    )
-  }
-  if (options.enableBuiltinIdCard) {
-    candidates.push(
-      ...scanRegex(
-        originalMarkdown,
-        BUILTIN_PATTERNS.idCard.regex,
-        BUILTIN_PATTERNS.idCard.name,
-        BUILTIN_PATTERNS.idCard.replacement,
-        20
-      )
-    )
-  }
-  if (options.enableBuiltinUrl) {
-    candidates.push(
-      ...scanRegex(
-        originalMarkdown,
-        BUILTIN_PATTERNS.url.regex,
-        BUILTIN_PATTERNS.url.name,
-        BUILTIN_PATTERNS.url.replacement,
-        20
-      )
-    )
+}
+
+/** 阶段 3 策略：用户自定义敏感词典与社区规则包（单条异常隔离）。 */
+export class CustomDictRule implements RedactionRuleStrategy {
+  readonly ruleName: string
+  readonly priority: number
+  readonly enabled: boolean
+  private readonly pattern: string
+  private readonly replacement: string
+  private readonly matchType: 'exact' | 'regex'
+
+  constructor(rule: RedactionRule) {
+    this.ruleName = `自定义-${rule.name}`
+    this.pattern = rule.pattern
+    this.replacement = rule.replacement
+    this.matchType = rule.match_type
+    this.priority = rule.match_type === 'exact' ? 30 : 40
+    this.enabled = rule.enabled && Boolean(rule.pattern.trim())
   }
 
-  // 阶段 3：用户自定义敏感词典与社区规则包（单条异常隔离）
-  const activeCustom = options.customRules.filter((r) => r.enabled && r.pattern.trim())
-  for (const rule of activeCustom) {
+  scan(text: string): RawMatch[] {
+    if (!this.enabled) return []
     try {
       const regex =
-        rule.match_type === 'exact'
-          ? new RegExp(escapeRegExp(rule.pattern), 'g')
-          : new RegExp(rule.pattern, 'g')
-      const priority = rule.match_type === 'exact' ? 30 : 40
-      candidates.push(
-        ...scanRegex(originalMarkdown, regex, `自定义-${rule.name}`, rule.replacement, priority)
-      )
+        this.matchType === 'exact'
+          ? new RegExp(escapeRegExp(this.pattern), 'g')
+          : new RegExp(this.pattern, 'g')
+      return scanRegex(text, regex, this.ruleName, this.replacement, this.priority)
     } catch {
-      // 忽略异常规则防止中断脱敏流程
+      return []
     }
   }
+}
 
-  const accepted = mergeNonOverlapping(candidates)
+/** 纯浏览器本地三阶段脱敏管道（聚合策略链，工厂方法 buildDefault 装配）。 */
+export class LocalRedactionPipeline {
+  private readonly strategies: RedactionRuleStrategy[] = []
 
+  registerStrategy(strategy: RedactionRuleStrategy): this {
+    this.strategies.push(strategy)
+    return this
+  }
+
+  static buildDefault(profile: UserProfile, options: RedactionOptions): LocalRedactionPipeline {
+    const pipeline = new LocalRedactionPipeline()
+    pipeline.registerStrategy(new ProfilePiiRule(profile, options.enableProfilePii))
+
+    const builtinSwitches: Array<[BuiltinPiiType, boolean]> = [
+      ['phone', options.enableBuiltinPhone],
+      ['email', options.enableBuiltinEmail],
+      ['idCard', options.enableBuiltinIdCard],
+      ['url', options.enableBuiltinUrl],
+    ]
+    for (const [type, enabled] of builtinSwitches) {
+      pipeline.registerStrategy(new BuiltinRegexRule(type, enabled))
+    }
+
+    const sortedCustom = [...options.customRules].sort((a, b) => {
+      if (a.match_type !== b.match_type) return a.match_type === 'exact' ? -1 : 1
+      return b.pattern.length - a.pattern.length
+    })
+    for (const rule of sortedCustom) {
+      pipeline.registerStrategy(new CustomDictRule(rule))
+    }
+    return pipeline
+  }
+
+  execute(resume: ResumeDetail, promptPresetId?: string): RedactionResult {
+    const originalMarkdown = renderResumeToMarkdown(resume)
+    const candidates: RawMatch[] = []
+    for (const strategy of this.strategies) {
+      if (strategy.enabled) {
+        candidates.push(...strategy.scan(originalMarkdown))
+      }
+    }
+
+    const accepted = mergeNonOverlapping(candidates)
+    const { originalSegments, redactedSegments, matches } = buildDiffSegments(
+      originalMarkdown,
+      accepted
+    )
+    const redactedMarkdown = redactedSegments.map((s) => s.text).join('')
+    const preset = AI_PROMPT_PRESETS.find((p) => p.id === promptPresetId)
+    const exportPayload = `${preset?.prefix || ''}${redactedMarkdown}`
+    const residualTypes = residualPiiTypes(exportPayload, profilePiiFields(resume.profile))
+
+    return {
+      originalMarkdown,
+      redactedMarkdown,
+      exportPayload,
+      totalHits: matches.length,
+      matches,
+      originalSegments,
+      redactedSegments,
+      hasUnredactedPii: residualTypes.length > 0,
+      residualPiiTypes: residualTypes,
+    }
+  }
+}
+
+function buildDiffSegments(originalMarkdown: string, accepted: RawMatch[]) {
   const originalSegments: DiffSegment[] = []
   const redactedSegments: DiffSegment[] = []
   const matches: RedactionMatch[] = []
@@ -335,20 +411,22 @@ export function runLocalRedaction(
     redactedSegments.push({ text: tail, highlighted: false })
   }
 
-  const redactedMarkdown = redactedSegments.map((s) => s.text).join('')
-  const preset = AI_PROMPT_PRESETS.find((p) => p.id === options.promptPresetId)
-  const exportPayload = `${preset?.prefix || ''}${redactedMarkdown}`
-  const residualTypes = residualPiiTypes(exportPayload, fields)
+  return { originalSegments, redactedSegments, matches }
+}
 
-  return {
-    originalMarkdown,
-    redactedMarkdown,
-    exportPayload,
-    totalHits: matches.length,
-    matches,
-    originalSegments,
-    redactedSegments,
-    hasUnredactedPii: residualTypes.length > 0,
-    residualPiiTypes: residualTypes,
-  }
+export function auditUnredactedPii(text: string, profile?: UserProfile): boolean {
+  return residualPiiTypes(text, profile ? profilePiiFields(profile) : []).length > 0
+}
+
+/**
+ * 纯浏览器本地隐私脱敏管道入口（M6）——零外部网络传输。
+ */
+export function runLocalRedaction(
+  resume: ResumeDetail,
+  options: RedactionOptions
+): RedactionResult {
+  return LocalRedactionPipeline.buildDefault(resume.profile, options).execute(
+    resume,
+    options.promptPresetId
+  )
 }
