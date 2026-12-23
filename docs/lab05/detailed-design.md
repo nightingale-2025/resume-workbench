@@ -1,9 +1,9 @@
 # 实验 5：系统详细设计说明书
 
 **项目名称**：面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台（Resume Workbench）  
-**文档版本**：v1.1（对齐 v1.1.0 实现代码与第 6–7 讲 UML/OOAD 规范）  
-**编写日期**：2026-11-03（2026-12-08 同步修订）  
-**前置基线**：[实验 4 系统概要设计说明书（v1.1）](../lab04/high-level-design.md)
+**文档版本**：v1.2（对齐 v1.2.0 实现代码与第 6–7 讲 UML/OOAD 规范）  
+**编写日期**：2026-11-03（2026-12-23 同步修订）  
+**前置基线**：[实验 4 系统概要设计说明书（v1.2）](../lab04/high-level-design.md)
 
 ---
 
@@ -16,7 +16,8 @@
   1. **组合（`Resume ◆── ResumeItem`）**：`ResumeItem` 的生命周期完全依附于所属 `Resume`，删除简历时关联明细随之销毁；
   2. **关联（`ResumeItem ──> Experience`、`UserProfile ── Resume`）**：`ResumeItem` 仅持有对母库 `Experience` 的引用，并通过 `resolveTitle()` / `resolveContent()` 实现“覆写优先、默认继承母库”的动态合并；
   3. **聚合（`LocalRedactionPipeline ◇── RedactionRuleStrategy`）**：脱敏管道动态聚合多个独立脱敏策略对象，策略可由版本更新内置提供或由用户导入社区规则包注册；
-  4. **继承（`ProfilePiiRule` / `BuiltinRegexRule` / `CustomDictRule` ──▷ `RedactionRuleStrategy`）**：采用策略模式统一抽象 `apply(text)` 契约，扩展新脱敏规则无需修改管道主流程（符合开闭原则 OCP）。
+  4. **继承（`ProfilePiiRule` / `BuiltinRegexRule` / `CustomDictRule` ──▷ `RedactionRuleStrategy`，以及 v1.2 `McpJobsAdapter` / `OfflineDemoAdapter` ──▷ `JobSourceAdapter`）**：统一抽象 `scan(text)` 与 `searchJobs()` 策略契约，新增脱敏规则或招聘数据源均无需修改主流程（符合开闭原则 OCP）；
+  5. **v1.2 新增组合与依赖（`JobPosting ◆── GapAnalysis`、`GapAnalysis ···> OpenAICompatibleClient`、`ResumeIntakeService ···> OpenAICompatibleClient`）**：诊断报告与目标岗位生命周期绑定（`ON DELETE CASCADE`），模型网关通过 `X-LLM-API-Key` 按次透传密钥且绝不落库。
 
 ```mermaid
 classDiagram
@@ -176,40 +177,77 @@ sequenceDiagram
     end
 ```
 
+### 2.3 时序图 3：MCP 跨平台岗位采集筛选与双门禁脱敏 AI 差距诊断（v1.2 新增）
+- **Draw.io 专业源文件**：[sequence-job-radar-and-gap-analysis.drawio](sequence-job-radar-and-gap-analysis.drawio)
+- **双门禁与治理保障**：采集侧内置 10 分钟热缓存 / 2 分钟空缓存 / 24 小时过期兜底与局部成功降级；AI 诊断侧强制先经浏览器 M6 本地脱敏并审计零残留，再由后端 `core/pii.py` 二次复核（残留明文 PII 直接返回 HTTP 422 拒发），无 Key 或超时时优雅降级 `local_rules`。
+
+```mermaid
+sequenceDiagram
+    actor U as 求职/升学用户
+    participant W as Vue 工作台(Radar/GapPanel)
+    participant M6 as M6 LocalRedaction(浏览器沙箱)
+    participant BE as FastAPI(Job/GapService)
+    participant MCP as McpJobsAdapter(stdio)
+    participant LLM as OpenAICompatibleClient
+
+    U->>+W: 1. 多选关键词点击“拉取岗位”
+    W->>+BE: 2. POST /api/jobs/collect
+    alt 命中热缓存或冷却降级
+        BE-->>W: 返回 cached/stale 岗位与诊断
+    else 实时采集
+        BE->>+MCP: mcp_search_jobs(keywords, city)
+        MCP-->>-BE: 返回原始岗位与平台诊断
+        BE-->>-W: 清洗/脱敏JD邮箱/预设过滤入库并返回审计回执
+    end
+    W-->>-U: 展示入库岗位与淘汰原因
+    U->>+W: 3. 选中目标岗位点击“AI 分析差距”
+    W->>+M6: 4. 第一门禁：本地三阶段脱敏 + 残留审计
+    M6-->>-W: 5. 返回零 PII 脱敏简历 Markdown
+    W->>+BE: 6. POST /api/jobs/{id}/gap-analysis (仅脱敏稿 + Header Key)
+    alt 后端第二门禁检出明文 PII
+        BE-->>W: HTTP 422 直接拦截（绝不触达外部模型）
+    else 零 PII 通过
+        alt 已配置 Endpoint/Key
+            BE->>+LLM: 发送零 PII 脱敏稿（按次透传 Key 不落库）
+            LLM-->>-BE: 返回结构化三层缺口 JSON
+        else 无 Key 或超时
+            BE->>BE: 优雅降级 local_rules 规则引擎
+        end
+        BE-->>-W: 落库 gap_analyses (零Key) 并返回 HTTP 201
+    end
+    W-->>-U: 展示匹配/漏选/覆写建议/P0-P1计划（支持一键写回简历）
+```
+
 ---
 
-## 3. 数据库 E-R 图设计与第三范式（3NF）证明
+## 3. 数据库 E-R 图设计与第三范式（3NF）证明（v1.2.0 · 9 张表）
 
 ### 3.1 物理 E-R 图
-- **Draw.io 专业源文件**：[er-diagram.drawio](er-diagram.drawio)
+- **Draw.io 专业源文件**：[er-diagram.drawio](er-diagram.drawio)（已升级至全部 9 张 3NF 核心表）
 
 ```mermaid
 erDiagram
-    user_profile ||--o{ resumes : "拥有 (1:N)"
-    user_profile ||--o{ redaction_rules : "配置 (1:N)"
+    user_profile ||--o{ resumes : "拥有 (1:N CASCADE)"
+    user_profile ||--o{ redaction_rules : "配置 (1:N CASCADE)"
     resumes ||--o{ resume_items : "包含 (1:N CASCADE)"
     experiences ||--o{ resume_items : "被引用 (1:N CASCADE)"
+    job_filter_presets |o--o{ job_postings : "筛选命中 (SET NULL)"
+    resumes |o--o{ job_postings : "定向绑定 (SET NULL)"
+    job_postings ||--o{ gap_analyses : "生成诊断 (1:N CASCADE)"
+    resumes |o--o{ gap_analyses : "比对基准 (SET NULL)"
 
     user_profile {
         INTEGER id PK
         VARCHAR name
         VARCHAR phone
         VARCHAR email
-        VARCHAR location
-        TEXT links_json
-        TEXT summary
         TEXT avatar_data_url
-        DATETIME updated_at
     }
     experiences {
         INTEGER id PK
         VARCHAR category
         VARCHAR title
-        VARCHAR organization
-        VARCHAR role
         VARCHAR start_date
-        VARCHAR end_date
-        BOOLEAN is_current
         TEXT content_md
         TEXT tags_json
     }
@@ -219,8 +257,6 @@ erDiagram
         VARCHAR title
         VARCHAR job_category
         VARCHAR template_id
-        TEXT section_order_json
-        TEXT theme_config_json
     }
     resume_items {
         INTEGER id PK
@@ -233,92 +269,132 @@ erDiagram
     redaction_rules {
         INTEGER id PK
         INTEGER profile_id FK
-        VARCHAR name
         VARCHAR pattern
         VARCHAR replacement
         VARCHAR match_type
-        BOOLEAN enabled
+    }
+    job_filter_presets {
+        INTEGER id PK
+        VARCHAR name UK
+        TEXT keywords_json
+        TEXT exclude_keywords_json
+        INTEGER min_salary_k
+        INTEGER max_work_years
+    }
+    job_postings {
+        INTEGER id PK
+        VARCHAR source_platform
+        VARCHAR title
+        VARCHAR company
+        INTEGER salary_min_k
+        VARCHAR status
+        INTEGER filter_preset_id FK
+        INTEGER linked_resume_id FK
+    }
+    job_fetch_cache {
+        INTEGER id PK
+        VARCHAR cache_key UK
+        VARCHAR source_platform
+        BOOLEAN is_empty
+        DATETIME expires_at
+        DATETIME stale_until
+    }
+    gap_analyses {
+        INTEGER id PK
+        INTEGER job_id FK
+        INTEGER resume_id FK
+        VARCHAR mode
+        VARCHAR llm_model
+        INTEGER match_score
+        TEXT true_gaps_json
     }
 ```
 
-### 3.2 第三范式（3NF）合规性逐级证明
-1. **满足第一范式（1NF）与 JSON 列的工程权衡说明（对标第 7 讲 P143–144）**：5 张表均定义了唯一自增整型代理主键 `id`，所有核心关系与查询字段（如 `category`、`start_date`、`sort_order`、`match_type`）均为原子不可分标量；多对多关系严格拆分为独立的 `resume_items` 关联表。对于 `links_json`、`tags_json`、`section_order_json` 与 `theme_config_json` 四个低频整体读写的小型配置/标签列，在单用户 SQLite 场景下属于**有意识的反范式时空权衡**：避免了额外引入 4 张微小附属表与多层 `JOIN` 开销，且从不对其内部子字段做关系外键关联。
-2. **满足第二范式（2NF）**：所有表均使用单列主键 `id`，且在关联表 `resume_items` 中对业务自然键 `(resume_id, experience_id)` 建立联合唯一约束 `uq_resume_exp`；非主属性 `sort_order`、`override_title`、`override_content_md` 均完全依赖于 `(resume_id, experience_id)` 整体（某经历在某简历中的顺序与局部覆写），不存在部分函数依赖。
+### 3.2 第三范式（3NF）合规性逐级证明（9 表全覆盖）
+1. **满足第一范式（1NF）与 JSON 列的工程权衡说明（对标第 7 讲 P143–144）**：9 张表均定义了唯一自增整型代理主键 `id`，所有核心关系与筛选/统计字段（如 `category`、`start_date`、`sort_order`、`salary_min_k`、`work_year_min`、`status`、`mode`）均为原子不可分标量；多对多关系严格拆分为独立的 `resume_items` 关联表。对于 `links_json`、`tags_json`、`theme_config_json`、`keywords_json` 与 `true_gaps_json` 等低频整体读写的数组/结构化配置列，在单用户 SQLite 场景下属于**有意识的反范式时空权衡**，且从不对其内部子字段建立关系外键。
+2. **满足第二范式（2NF）**：9 张表均使用单列代理主键 `id`，并在 `resume_items` 对 `(resume_id, experience_id)` 建立 `uq_resume_exp`、在 `job_filter_presets.name` 与 `job_fetch_cache.cache_key` 建立唯一约束；所有非主属性均完全函数依赖于主键整体，无部分函数依赖。
 3. **满足第三范式（3NF）**：
-   - `resume_items` 不冗余存储 `experiences` 中的 `organization`、`start_date`、`category` 等属性，彻底消除非主属性对 `experience_id` 的传递依赖；
-   - `resumes` 仅通过外键 `profile_id` 关联 `user_profile`，不重复保存用户姓名、手机、邮箱，避免更新异常；
-   - 外键约束全部显式声明 `ON DELETE CASCADE`，防止删除经历或简历产生孤儿记录。
+   - `resume_items` 仅存局部覆写差量，不冗余存储 `experiences` 属性；`resumes` 仅通过 `profile_id` 关联 `user_profile`；
+   - `job_postings` 通过外键 `filter_preset_id` 与 `linked_resume_id`（`ON DELETE SET NULL`）引用预设与简历，不冗余拷贝预设条件或简历标题；`gap_analyses` 通过 `job_id`（`ON DELETE CASCADE`）与 `resume_id`（`ON DELETE SET NULL`）引用岗位与简历，且不持久化任何模型 API Key；
+   - `job_fetch_cache` 独立存储采集 TTL 缓存与过期兜底快照，避免污染岗位主表。
 
-### 3.3 物理建表 SQL（SQLite 3 DDL）
+### 3.3 物理建表 SQL（SQLite 3 DDL，v1.2 新增 4 表）
 ```sql
-PRAGMA foreign_keys = ON;
+-- 原有 5 张核心表（user_profile / experiences / resumes / resume_items / redaction_rules）保持向后兼容，
+-- v1.2.0 经 init_db() 自动增量创建以下 4 张表：
 
-CREATE TABLE user_profile (
+CREATE TABLE job_filter_presets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name VARCHAR(64) NOT NULL DEFAULT '',
-    phone VARCHAR(32) NOT NULL DEFAULT '',
-    email VARCHAR(128) NOT NULL DEFAULT '',
-    location VARCHAR(64) NOT NULL DEFAULT '',
-    links_json TEXT NOT NULL DEFAULT '[]',
+    name VARCHAR(80) NOT NULL UNIQUE,
+    keywords_json TEXT NOT NULL DEFAULT '[]',
+    bonus_keywords_json TEXT NOT NULL DEFAULT '[]',
+    exclude_keywords_json TEXT NOT NULL DEFAULT '[]',
+    cities_json TEXT NOT NULL DEFAULT '[]',
+    min_salary_k INTEGER NULL,
+    max_work_years INTEGER NULL,
+    education_levels_json TEXT NOT NULL DEFAULT '[]',
+    job_types_json TEXT NOT NULL DEFAULT '[]',
+    is_default BOOLEAN NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE job_postings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_platform VARCHAR(32) NOT NULL DEFAULT 'manual',
+    external_id VARCHAR(128) NOT NULL DEFAULT '',
+    title VARCHAR(120) NOT NULL,
+    company VARCHAR(120) NOT NULL DEFAULT '',
+    city VARCHAR(64) NOT NULL DEFAULT '',
+    salary_text VARCHAR(64) NOT NULL DEFAULT '',
+    salary_min_k INTEGER NULL,
+    salary_max_k INTEGER NULL,
+    work_year VARCHAR(32) NOT NULL DEFAULT '',
+    work_year_min INTEGER NULL,
+    education VARCHAR(32) NOT NULL DEFAULT '',
+    job_type VARCHAR(32) NOT NULL DEFAULT '校招',
+    job_category VARCHAR(64) NOT NULL DEFAULT '技术研发',
+    source_url VARCHAR(500) NOT NULL DEFAULT '',
+    jd_text TEXT NOT NULL DEFAULT '',
+    extracted_skills_json TEXT NOT NULL DEFAULT '[]',
+    coverage VARCHAR(32) NOT NULL DEFAULT 'manual_paste',
+    cache_status VARCHAR(24) NOT NULL DEFAULT 'manual',
+    fetched_at VARCHAR(32) NOT NULL DEFAULT '',
+    match_score INTEGER NOT NULL DEFAULT 0,
+    status VARCHAR(24) NOT NULL DEFAULT 'inbox' CHECK (status IN ('inbox','shortlisted','tailored','archived')),
+    filter_preset_id INTEGER NULL REFERENCES job_filter_presets(id) ON DELETE SET NULL,
+    linked_resume_id INTEGER NULL REFERENCES resumes(id) ON DELETE SET NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE job_fetch_cache (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cache_key VARCHAR(128) NOT NULL UNIQUE,
+    source_platform VARCHAR(32) NOT NULL,
+    payload_json TEXT NOT NULL DEFAULT '[]',
+    is_empty BOOLEAN NOT NULL DEFAULT 0,
+    fetched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    stale_until DATETIME NOT NULL
+);
+
+CREATE TABLE gap_analyses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE,
+    resume_id INTEGER NULL REFERENCES resumes(id) ON DELETE SET NULL,
+    mode VARCHAR(24) NOT NULL DEFAULT 'local_rules' CHECK (mode IN ('local_rules','llm_enhanced')),
+    llm_model VARCHAR(80) NOT NULL DEFAULT '',
+    match_score INTEGER NOT NULL DEFAULT 0,
     summary TEXT NOT NULL DEFAULT '',
-    avatar_data_url TEXT NOT NULL DEFAULT '',
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE experiences (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category VARCHAR(24) NOT NULL CHECK (
-        category IN ('education', 'internship', 'project', 'research', 'award', 'skill')
-    ),
-    title VARCHAR(100) NOT NULL,
-    organization VARCHAR(100) NOT NULL DEFAULT '',
-    role VARCHAR(80) NOT NULL DEFAULT '',
-    start_date VARCHAR(7) NOT NULL,
-    end_date VARCHAR(7) NULL,
-    is_current BOOLEAN NOT NULL DEFAULT 0,
-    content_md TEXT NOT NULL DEFAULT '',
-    tags_json TEXT NOT NULL DEFAULT '[]',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE resumes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    profile_id INTEGER NOT NULL,
-    title VARCHAR(100) NOT NULL,
-    job_category VARCHAR(64) NOT NULL DEFAULT '通用',
-    template_id VARCHAR(32) NOT NULL DEFAULT 'capsule',
-    section_order_json TEXT NOT NULL DEFAULT '["education","internship","project","research","award","skill"]',
-    theme_config_json TEXT NOT NULL DEFAULT '{"primaryColor":"#546e8f","fontSizeScale":"normal","pageMarginMm":14,"showPhoto":true}',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (profile_id) REFERENCES user_profile(id) ON DELETE CASCADE
-);
-
-CREATE TABLE resume_items (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    resume_id INTEGER NOT NULL,
-    experience_id INTEGER NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    override_title VARCHAR(100) NULL,
-    override_content_md TEXT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_resume_exp UNIQUE (resume_id, experience_id),
-    FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE,
-    FOREIGN KEY (experience_id) REFERENCES experiences(id) ON DELETE CASCADE
-);
-
-CREATE TABLE redaction_rules (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    profile_id INTEGER NOT NULL,
-    name VARCHAR(64) NOT NULL,
-    pattern VARCHAR(255) NOT NULL,
-    replacement VARCHAR(100) NOT NULL,
-    match_type VARCHAR(16) NOT NULL CHECK (match_type IN ('exact', 'regex')),
-    enabled BOOLEAN NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (profile_id) REFERENCES user_profile(id) ON DELETE CASCADE
+    matched_requirements_json TEXT NOT NULL DEFAULT '[]',
+    pool_missing_items_json TEXT NOT NULL DEFAULT '[]',
+    override_suggestions_json TEXT NOT NULL DEFAULT '[]',
+    true_gaps_json TEXT NOT NULL DEFAULT '[]',
+    action_plan_json TEXT NOT NULL DEFAULT '[]',
+    redacted_prompt_fallback TEXT NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
@@ -370,7 +446,7 @@ flowchart TD
 
 ## 5. UML 状态图、泳道活动图与核心类规约（对标第 6–7 讲）
 
-### 5.1 简历条目局部覆写生命周期状态图（第 6 讲 P22–25）
+### 5.1 简历条目覆写与岗位跟进状态图（第 6 讲 P22–25）
 
 ```mermaid
 stateDiagram-v2
@@ -382,6 +458,18 @@ stateDiagram-v2
     局部覆写态 --> 继承母库态 : 一键恢复母库 / reset_item_override()
     继承母库态 --> [*] : 移出画布或删除母库经历(CASCADE)
     局部覆写态 --> [*] : 移出画布或删除母库经历(CASCADE)
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> inbox : MCP采集 / 手动粘贴JD筛选入库
+    inbox --> shortlisted : 标记重点关注
+    shortlisted --> tailored : 完成双门禁差距诊断并绑定定向简历
+    inbox --> tailored : 直接分析差距并定制简历
+    inbox --> archived : 归档暂不投递
+    shortlisted --> archived : 结束流程归档
+    tailored --> archived : 投递完毕归档
+    archived --> inbox : 重新激活跟进
 ```
 
 ### 5.2 带泳道的多岗位定制与本地脱敏活动图（第 6 讲 P16–20）
@@ -419,4 +507,7 @@ flowchart TB
 | `ResumeService` | `replace_items_atomic(resume_id, payload)` | 目标简历存在、无重复 `experience_id`、全部引用经历存在于母库 | 单事务替换关联明细与板块顺序，返回最新 `ResumeRenderDTO`；异常时全量回滚 |
 | `ResumeService` | `reset_item_override(resume_id, exp_id)` | `(resume_id, exp_id)` 关联项存在于 `resume_items` | `override_title` 与 `override_content_md` 置 `None`，恢复继承母库最新值 |
 | `LocalRedactionPipeline` | `execute(resume, promptPresetId)` | 输入为合法只读 `ResumeRenderDTO` | 零外发产出脱敏 Markdown、差异高亮片段、命中计数与残留审计结论 |
-| `BackupService` | `import_bundle(bundle)` | `schema_version == "1.0"`、经历 ID 无重复、简历引用无悬空外键 | 单事务原子重建 5 张表，保留字段级局部覆写与继承关系；失败零污染原库 |
+| `BackupService` | `import_bundle(bundle)` | `schema_version ∈ {"1.0", "1.2"}`、经历 ID 无重复、简历引用无悬空外键 | 单事务原子重建全部业务表（向后兼容 v1.0 快照，绝不包含 API Key）；失败零污染原库 |
+| `JobService`（M7, v1.2） | `collect_jobs(req)` / `ingest_jobs(req)` | 适配器合法；预设规则有效；URL 仅允许 `http/https` | 执行 TTL 缓存/平台冷却/降级与预设硬限制筛选，幂等写入 `job_postings` 并输出淘汰审计回执 |
+| `GapAnalysisService`（M8, v1.2） | `run_gap_analysis(job_id, req, api_key)` | `redacted_resume_markdown` 须通过前端 M6 脱敏与后端二次 PII 审计（残留 PII 返 422） | 输出已匹配/部分命中、母库漏选/覆写建议/P0-P1 真缺口与零 PII Prompt，API Key 仅按次透传不落库 |
+| `ResumeIntakeService`（M8-Intake, v1.2） | `extract_text_from_base64_file` / `parse_redacted_resume` | 文件须为合法 PDF/DOCX/MD/TXT；解析输入须经前端脱敏且后端复核零 PII | 内存提取不落盘；解析产出结构化经历草稿与推荐 MCP 求职关键词 |

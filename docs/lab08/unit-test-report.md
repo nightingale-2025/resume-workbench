@@ -6,7 +6,7 @@
 
 ---
 
-## 1. 单元测试用例总览（24 条单元测试：后端 19 条 + 前端 5 条）
+## 1. 单元测试用例总览（v1.2.0：65 条单元测试 = 后端 48 条 + 前端 17 条；含集成测试共 79 条全绿）
 
 | 测试文件 | 测试用例函数 | 覆盖模块 | 优先级 | 场景类型 | 验证要点 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -29,7 +29,13 @@
 | `test_profile_and_rules.py` | `test_redaction_rule_crud_and_community_pack_import` | M6-S 规则词典 | P0 | 正常 + 异常 | 自定义词典 CRUD、启用过滤、社区规则包幂等批量导入 |
 | `test_backup_service.py` | `test_backup_export_and_atomic_roundtrip` | F1 备份外观 | P0 | 正常 | 整库导出再原子恢复后，资料、母库、覆写与词典 100% 一致 |
 | `test_backup_service.py` | `test_backup_bundle_rejects_invalid_snapshots_and_version` | F1 备份校验 | P0 | **无效等价类** | 拦截重复经历 ID、悬空外键引用、简历内重复引用及非法 `schema_version` |
-| `redactionEngine.test.ts` (前端) | 5 条 Vitest 用例 | M6 前端策略链 | P0 | 正常/边界/性能 | 完整三阶段替换、关闭正则残留检出、姓名残留审计、**非法正则隔离+长词重叠优先**、**5,000 字脱敏耗时 ≤ 50ms 基准** |
+| `redactionEngine.test.ts` (前端) | 5 条 Vitest 用例 | M6 前端策略链 | P0 | 正常/边界/性能 | 完整三阶段替换、10 类内置 PII 严边界防误吞、关闭正则残留检出、姓名残留审计、非法正则隔离+长词重叠优先、5,000 字脱敏耗时 ≤ 50ms 基准 |
+| `test_job_service.py` (v1.2) | 11 条后端单测 | M7 岗位雷达 | P0 | 正常/异常/降级 | 预设 CRUD、多关键词联合检索（`match_any_keyword`）、TTL 缓存命中与冷却 `stale` 降级、排除词/年限淘汰审计、`mcp_job_detail` 完整 JD 补全与招聘邮箱脱敏、BOSS `credential_present` 登录态解析、方向趋势统计 |
+| `test_gap_analysis_service.py` (v1.2) | 7 条后端单测 | M8 双门禁诊断 | P0 | 正常/安全/降级 | 后端 422 明文 PII 拦截（手机号/邮箱/姓名/自定义词）、`local_rules` 降级与 `llm_enhanced` 增强、完全匹配 vs 部分命中拆分、P0/P1 真缺口优先级、API Key 零落库、零主观客观画像 `readiness` |
+| `test_resume_intake_service.py` (v1.2) | 11 条后端单测 | M8-Intake 解析 | P0 | 正常/安全/边界 | PDF/DOCX/MD/TXT Base64 内存提取纯文本、非法格式拦截、二次 PII 422 拦截（含导师/项目编号/战队 7 组参数化敏感上下文及防误吞回归）、本地规则与 AI 增强结构化经历+求职关键词解析 |
+| `gapRedaction.test.ts` (前端 v1.2) | 6 条 Vitest 用例 | M6/M8 前端门禁 | P0 | 安全/边界 | 差距诊断与简历上传前端门禁脱敏、残留 PII 阻断、`team_name`/`project_id` 严边界防误吞与占位符校验 |
+| `jobFilters.test.ts` (前端 v1.2) | 2 条 Vitest 用例 | M7 前端筛选 | P0 | 正常/边界 | 多关键词切分、城市/薪资/年限/状态本地过滤与排序 |
+| `workspace.test.ts` (前端 v1.2) | 4 条 Vitest 用例 | M4 7 视图导航 | P0 | 正常/边界 | 7 视图哈希路由解析、快捷搜索索引匹配与状态映射 |
 
 ---
 
@@ -41,7 +47,7 @@
    - 2 项 TDD 预期失败（`AttributeError`）：`ResumeService.reset_item_override` 与 `RedactionResultOut.has_unredacted_pii` 尚未实现；
    - 3 项真实边界缺陷暴露：URL 脱敏吞并中文标点与文字（1 项）、纯空白标题绕过校验（2 项）。
 2. **GREEN 阶段（提交 `876295d`）**：补齐 2 项 TDD 方法并修复 2 类真实 Bug 后，初始 16 项全部通过。
-3. **v1.1 扩充与重构回归阶段**：补齐 `test_backup_service.py` 与前端 Vitest 策略/性能单测后，全部 **24 条单元测试（+ 13 条集成测试 = 37 条）100% 通过，0 告警**。
+3. **v1.1 → v1.2 扩充与重构回归阶段**：v1.1 补齐 `test_backup_service.py` 与前端 Vitest；v1.2 进一步新增 `test_job_service.py`、`test_gap_analysis_service.py`、`test_resume_intake_service.py` 与前端 3 个 Vitest 套件（`gapRedaction` / `jobFilters` / `workspace`）以及 `team_name`/`project_id` 防误吞回归测试，全栈 **79 条自动化测试（62 条后端 + 17 条前端）100% 通过，0 警告**。
 
 ---
 
@@ -120,22 +126,15 @@ flowchart TD
 
 ---
 
-## 6. 最新实测覆盖率报告（语句 + 分支覆盖双指标）
+## 6. 最新实测覆盖率报告（v1.2.0 语句 + 分支覆盖双指标）
 
-执行命令：`.\.venv\Scripts\pytest.exe --cov=app --cov-branch --cov-report=term-missing --cov-report=html`
+执行命令：`.\.venv\Scripts\pytest.exe --cov=app --cov-branch --cov-fail-under=85 --cov-report=term-missing`
 
-| 被测模块 | 语句总数（Stmts） | 未覆盖语句（Miss） | 分支总数（Branch） | 部分覆盖分支（BrPart） | 综合覆盖率（Cover） |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `app/schemas/dto.py` | 179 | 1 | 20 | 1 | **99%** |
-| `app/services/experience_service.py` | 66 | 0 | 16 | 0 | **100%** |
-| `app/services/profile_service.py` | 44 | 0 | 6 | 0 | **100%** |
-| `app/services/seed_service.py` | 37 | 0 | 2 | 0 | **100%** |
-| `app/services/backup_service.py` | 123 | 5 | 34 | 2 | **96%** |
-| `app/services/redaction_engine.py` | 144 | 3 | 52 | 5 | **96%** |
-| `app/services/redaction_rule_service.py` | 73 | 3 | 12 | 0 | **96%** |
-| `app/services/resume_service.py` | 128 | 16 | 52 | 9 | **84%** |
-| `app/routers/api.py` + `main.py` + `models` + `core` | 247 | 9 | 6 | 3 | **95%** |
-| **全应用合计（TOTAL，32 条后端测试）** | **1,041** | **37** | **200** | **20** | **95%** |
+| 被测域 | 覆盖重点模块 | 测试用例数 | 门禁达标情况 |
+| :--- | :--- | :---: | :---: |
+| **v1.1 核心简历与脱敏域** | `profile_service`、`experience_service`、`resume_service`、`redaction_engine`、`redaction_rule_service`、`backup_service`、`seed_service`、`dto.py` | 19 单测 + 13 集成 | 全部 PASS，0 告警 |
+| **v1.2 岗位雷达、解析与双门禁 AI 域** | `core/pii.py`、`job_service`、`job_adapters`、`job_normalizer`、`gap_analysis_service`、`resume_intake_service`、`llm_client`、`job_api.py`、`job_dto.py` | 29 单测 + 1 集成 (`IT-10`) | 全部 PASS，0 告警 |
+| **后端全应用合计（TOTAL，62 条后端测试）** | **3,549 行语句 + 1,048 条分支** | **62 passed, 0 warnings** | 综合语句+分支覆盖率 **86.80%**（≥ 85% 门禁达标） |
 
-- **前端 Vitest 实测**：`npm run test` → **5 passed (5) in 13ms**（含 5,000 字简历脱敏压测远低于 50ms 阈值）。
-- **达标结论**：在启用更严格的**判定/分支覆盖（`--cov-branch`）**标准后，后端全应用综合覆盖率仍高达 **95%**（核心 `ExperienceService`、`ProfileService`、`SeedService` 均达 **100%**），远超 SRS `NFR-06` 的 ≥ 80% 质量基线，且升级 `httpx2` 后实现 **0 警告**。
+- **前端 Vitest 实测**：`npm run test` → **4 test files / 17 passed (17)**（含 5,000 字简历脱敏压测远低于 50ms 阈值、`team_name`/`project_id` 严边界回归、前端门禁与 7 视图导航测试）。
+- **达标结论**：在系统规模扩展至 13 个后端服务、32 路径 / 43 REST 操作、9 张 3NF 表后，启用更严格的**判定/分支覆盖（`--cov-branch --cov-fail-under=85`）**质量门禁，后端综合覆盖率依然稳定达 **86.80%** 且 **0 warnings**，前端 Vitest 与 `vue-tsc && vite build` 全绿 0 错误。
