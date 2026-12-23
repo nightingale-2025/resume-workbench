@@ -1,8 +1,8 @@
 # 实验 10：综合项目实战交付、验收手册与软件维护演化规划
 
 **项目名称**：面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台（Resume Workbench）  
-**交付版本**：`v1.1.0`  
-**架构形态**：前后端分离（Vue 3 + TypeScript + Vite + Tailwind CSS v4 ↔ FastAPI + SQLAlchemy 2.x + SQLite 3）  
+**交付版本**：`v1.2.0`  
+**架构形态**：前后端分离（Vue 3 + TypeScript + Vite 6 + Tailwind CSS v4 商业级 7 视图工作台 ↔ FastAPI + SQLAlchemy 2.x + SQLite 3 九表 3NF + 本机 `mcp-jobs` / OpenAI 兼容模型双门禁接入）  
 **仓库地址**：https://github.com/nightingale-2025/resume-workbench
 
 ---
@@ -12,33 +12,32 @@
 | 阶段 | 实验主题 | 仓库交付路径 | 验收状态 |
 | :--- | :--- | :--- | :---: |
 | 实验 1 | 环境搭建、SPMP 计划与敏捷回顾 | `hello_world.py/.js`、`docs/lab01-plan.md`（含 FP 估算/WBS/甘特图/风险/Sprint 回顾） | 已验收 |
-| 实验 2 | 需求调研、需求清单与标准 SRS | `docs/lab02/requirement-survey.md`、`requirements-list.md`、`SRS.md`（含 DFD/RTM/变更单） | 已验收 |
-| 实验 3 | UML 用例建模（2 张用例图 + 规约） | `docs/lab03/*.drawio`、`use-case-descriptions.md`（UC-01~05） | 已验收 |
-| 实验 4 | 系统概要设计（架构/DAG/组件/部署） | `docs/lab04/system-architecture.drawio`、`module-dependency.drawio`（9 节点无环）、`high-level-design.md` | 已验收 |
-| 实验 5 | 系统详细设计（双语类图/时序/3NF ER/状态） | `docs/lab05/*.drawio`、`detailed-design.md`（含状态图、泳道活动图、SQL DDL） | 已验收 |
+| 实验 2 | 需求调研、需求清单与标准 SRS | `docs/lab02/requirement-survey.md`、`requirements-list.md`、`SRS.md`（v1.2：FR-01~28、9 表字典、RTM、CR-001~005） | 已验收 |
+| 实验 3 | UML 用例建模（3 张用例图 + 8 项规约） | `docs/lab03/*.drawio`（含 `use-case-3`）、`use-case-descriptions.md`（UC-01~08） | 已验收 |
+| 实验 4 | 系统概要设计（架构/11 节点 DAG/组件/部署） | `docs/lab04/system-architecture.drawio`、`module-dependency.drawio`（11 节点无环）、`high-level-design.md` | 已验收 |
+| 实验 5 | 系统详细设计（全栈类图/3 时序/9 表 3NF ER/状态） | `docs/lab05/*.drawio`（含 `sequence-job-radar-and-gap-analysis`）、`detailed-design.md`（含 9 表 DDL） | 已验收 |
 | 实验 6 | 编码规范、代码审查与重构设计模式 | `docs/lab06/coding-standards.md`、`backend/app/`、`frontend/src/`、`backend/demo_lab06.py` | 已验收 |
-| 实验 7 | Git Flow、冲突解决、SCI 配置与 CI | `docs/lab07/git-workflow-and-collaboration.md`、`.github/workflows/ci.yml`、Git Tags | 已验收 |
-| 实验 8 | 单元测试、TDD、McCabe 与黑盒设计 | `backend/tests/test_*.py`、`frontend/src/utils/redactionEngine.test.ts`、`docs/lab08/unit-test-report.md` | 已验收 |
-| 实验 9 | 集成测试、Issues 闭环与安全/性能基准 | `backend/tests/test_api_integration.py`、`backend/scripts/benchmark_perf.py`、`docs/lab09/integration-test-report.md` | 已验收 |
+| 实验 7 | Git Flow、冲突解决、SCI 配置与 CI | `docs/lab07/git-workflow-and-collaboration.md`、`.github/workflows/ci.yml`、Git Tags（至 `v1.2.0`） | 已验收 |
+| 实验 8 | 单元测试、TDD、McCabe 与黑盒设计 | `backend/tests/test_*.py`（62 用例）、`frontend/src/utils/*.test.ts`（17 用例）、`docs/lab08/unit-test-report.md` | 已验收 |
+| 实验 9 | 集成测试、Issues 闭环与安全/性能基准 | `backend/tests/test_api_integration.py`（`IT-01~10`）、`backend/scripts/benchmark_perf.py`、`docs/lab09/integration-test-report.md` | 已验收 |
 | 实验 10 | 全栈系统交付、实施培训验收与演化规划 | `frontend/`、`backend/`、`start.ps1`、`docs/lab10/project-delivery-and-defense.md` | **已验收** |
 
 ---
 
-## 2. 课堂答辩 3 分钟流畅演示脚本（v1.1.0）
+## 2. 课堂答辩 3 分钟流畅演示脚本（v1.2.0）
 
-1. **一键冷启动（10 秒）**：按 [README.md](../../README.md) 第 5 节执行 `start.ps1`，看到“工作台已就绪”后打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。
-2. **数据初始化、证件照与经历母库（30 秒）**：
-   - 点击顶部 **“加载演示数据”** 一键填充 6 条多类别经历与 2 份岗位简历；点击 **“个人资料”** 展示格式校验与本地证件照压缩上传；
-   - 在左侧演示按**种类筛选**、**按日期正/倒序**、**关键词检索**。
-3. **多岗位切换、拖拽编排与局部覆写（45 秒）**：
-   - 在顶部切换 `2026秋招-安全研发` 与 `2026秋招-后端开发`，演示重命名、一键克隆，并说明橙色 `已局部覆写` 徽章不污染母库且可一键恢复同步；
-   - 从左侧拖一条未选用经历放入中间 A4 画布（展示防重复拦截与原子保存），并拖动重排条目或板块。
-4. **6 套中式预设模板、缩放溢出预警与 PDF 导出（35 秒）**：
-   - 在右侧依次切换 **6 套预设模板**（`胶囊蓝灰经典` / `折角蓝金商务` / `极简学院线条` / `深栏中英商务` / `左竖条名片风` / `双竖杠灰底条`）与 6 色主题、证件照开关，演示零数据丢失重排；
-   - 展示 `75%–110%` 画布缩放、A4 单页溢出预警与 **“导出 PDF”** 纯净 `@media print` 排版。
-5. **压轴亮点：纯本地三阶段隐私脱敏 + 整库原子备份恢复（60 秒）**：
-   - 打开绿色 **“本地脱敏给 AI”** 并按 `F12` 展示 Network 面板**零外部网络请求**；演示自定义规则包 JSON 导入/导出、双栏高亮对比、关闭开关触发**零敏感残留审计告警**，最后选择 AI 润色 Prompt 一键复制；
-   - 顺手展示顶部 **“备份数据 / 恢复备份”**，证明整库 JSON 单事务原子恢复能力。
+1. **一键冷启动与设置抽屉配置 AI（20 秒）**：执行 `.\start.ps1` 打开 [http://127.0.0.1:5173](http://127.0.0.1:5173) 进入 `#/overview` 求职概览；点击右上角“设置”演示配置 OpenAI 兼容模型（或本地 Ollama，Key 仅按次请求头透传绝不落库）。
+2. **上传本地 PDF 简历、脱敏预览与关键词拆解（40 秒）**：
+   - 在 `#/archive` 拖入真实 PDF 简历，展示本地内存提取纯文本 + 浏览器 M6 10 类内置 PII 自动脱敏预览；
+   - 点击解析自动提取结构化经历草稿与推荐求职关键词，一键入库经历母库。
+3. **MCP 跨平台岗位雷达、预设筛选与完整 JD 补全（45 秒）**：
+   - 切入 `#/radar` 多选求职关键词，设置城市/最低薪资/最高经验年限与排除词，展示 MCP 四平台实时登录态与拉取入库（含可审计淘汰原因）；
+   - 在 `#/jobs` 筛选跟进状态与备注，按需点击“补全完整 JD”并观察 `#/insights` 真实统计与失效条件。
+4. **双门禁 AI 岗位差距诊断与客观画像（45 秒）**：
+   - 切入 `#/analysis` 选中目标岗位，点击“分析差距”展示前端 M6 脱敏 + 后端二次 PII 复核（明文 PII 自动 422 拒发）；
+   - 重点讲解三层缺口（已匹配/部分命中、母库漏选一键加入简历、局部覆写建议一键写回、P0/P1 真缺口与周行动计划）及零主观客观画像。
+5. **独立三栏简历排版编辑器与 PDF/整库备份（30 秒）**：
+   - 点击进入 `#/editor` 异步加载独立简历排版工作台，演示 6 套结构化中文模板切换、局部覆写与 A4 PDF 导出，以及整库 JSON 备份恢复（零密钥导出、兼容 v1.0）。
 
 ---
 
@@ -51,7 +50,7 @@
 - **Q3：同一段经历被多份简历引用，怎么兼顾“统一修改”和“岗位差异化描述”？**
   - **答**：数据库满足 3NF，关联表 `resume_items` 仅存 `experience_id` 外键和可空 `override_title / override_content_md` 差量字段；默认继承母库，局部覆写互不干扰且可一键恢复同步，配合 `ON DELETE CASCADE` 与 `joinedload` 实现无循环依赖与零 N+1 查询。
 - **Q4：你们如何证明“本地脱敏”零外发且测试质量达标？**
-  - **答**：浏览器 Network 面板可现场验证脱敏过程 0 外发请求，且复制前执行 `has_unredacted_pii` 残留审计；工程质量由 **37 条自动化测试（后端 32 条 + 前端 5 条）、95% 语句+分支综合覆盖率、`benchmark_perf.py` 实测数据和 GitHub Actions CI** 持续守护。
+  - **答**：脱敏引擎在前后端共享统一 10 类内置 PII 规则与跨字段裸词掩码，前端先执行本地脱敏并审计残留，后端在转发大模型前执行第二道 PII 校验门禁（残留明文直接返回 `HTTP 422` 拒发），且 API Key 仅经请求头透传绝不落库；工程质量由 **79 条自动化测试（后端 62 条 + 前端 17 条）、86.80% 语句+分支综合覆盖率、AST 零环路校验、`benchmark_perf.py` 实测数据和 GitHub Actions CI** 持续守护。
 
 ---
 
@@ -78,25 +77,25 @@
 
 | 验收维度 | 验收项 | 验收依据与实测证据 | 核实结论 |
 | :--- | :--- | :--- | :---: |
-| **范围核实** | 20 项功能性需求（`FR-01 ~ FR-20`） | 全量实现并对应通过 32 条后端 + 5 条前端自动化测试及现场 UI 演示 | **合格** |
-| **质量核实（性能）** | `NFR-01`（API P95 ≤ 200ms、5000 字脱敏 ≤ 50ms） | `benchmark_perf.py` 实测写 P95=29ms、读 P95=55ms、峰值恢复 677ms；Vitest < 13ms | **合格** |
-| **质量核实（安全）** | `NFR-02`（零外发、防注入/XSS、CORS 白名单） | `IT-08/09` + 源码零 `v-html` + 浏览器抓包零外发验证通过 | **合格** |
-| **质量核实（工程）** | `NFR-05~08`（规范、分支覆盖率 ≥ 80%、CI） | Ruff 0 报错、`vue-tsc` 0 报错、分支综合覆盖率 **95%**、GitHub Actions CI 配置就绪 | **合格** |
+| **范围核实** | 28 项功能性需求（`FR-01 ~ FR-28`） | 全量实现并对应通过 62 条后端 + 17 条前端自动化测试及 7 视图实机浏览器验收 | **合格** |
+| **质量核实（性能）** | `NFR-01`（API P95 ≤ 200ms、5000 字脱敏 ≤ 50ms） | `benchmark_perf.py` 实测写 P95=23.35ms、读 P95=45.08ms、峰值恢复 531.65ms；Vitest < 20ms | **合格** |
+| **质量核实（安全）** | `NFR-02`（双门禁脱敏、Key 零落库、防注入/XSS、CORS 白名单） | `IT-08/09/10` + 源码零 `v-html` + 后端 422 PII 拦截与零密钥导出验证通过 | **合格** |
+| **质量核实（工程）** | `NFR-05~08`（规范、分支覆盖率 ≥ 85%、11 节点 DAG、CI） | Ruff 0 报错、`vue-tsc` 0 报错、分支综合覆盖率 **86.80%**、AST 0 环路、GitHub Actions CI 配置就绪 | **合格** |
 
-> 验收签字：指导教师/验收人 ___________________　交付人 ___________________　日期：`2026-12-08`
+> 验收签字：指导教师/验收人 ___________________　交付人 ___________________　日期：`2026-12-23`
 
 ---
 
 ## 5. 软件演化、维护体系与再工程规划（对标第 12 讲 P9–22）
 
-### 5.1 Lehman 演化法则与 v1.0 → v1.1 三类维护活动实绩
-本项目从 `v1.0.0` 到 `v1.1.0` 的真实演进直观印证了 **Lehman 持续变化法则与递增复杂性法则**（随着模板由 3 套增至 6 套、新增证件照与备份，`App.vue` 一度膨胀至 1,311 行、`ResumeCanvas.vue` 增至 835 行，随后通过主动重构遏制了退化）。全部维护活动按第 12 讲三类维护分类统计如下：
+### 5.1 Lehman 演化法则与 v1.0 → v1.1 → v1.2 三类维护活动实绩
+本项目从 `v1.0.0` 到 `v1.1.0` 再到 `v1.2.0` 的真实演进直观印证了 **Lehman 持续变化法则与递增复杂性法则**（随着新增 MCP 岗位雷达、简历上传解析与双门禁 AI 诊断，及时实施前端异步代码分割 `ResumeEditor` chunk、11 节点 DAG 解耦与前后端共享 `core/pii.py` 规则收敛，成功遏制了架构退化）。全部维护活动按第 12 讲三类维护分类统计如下：
 
-| 维护类型（课件行业占比） | 本项目 v1.0 → v1.1 真实维护实例 | 维护价值 |
+| 维护类型（课件行业占比） | 本项目 v1.0 → v1.2 真实维护实例 | 维护价值 |
 | :--- | :--- | :--- |
-| **改正性维护（17%）** | 修复 URL 正则误吞中文、空白标题绕过校验、`theme_config` 丢失、规则包重复导入、Windows IPv6 绑定失败、CORS 通配符安全瑕疵 | 消除功能与安全缺陷，守住质量底线 |
-| **适应性维护（18%）** | 测试客户端由 `httpx` 迁移至 `httpx2` 消除 Starlette 废弃警告；`init_db()` 增量加列兼容旧 SQLite；`BackupBundle.read_legacy_sections` 兼容 v1.0 旧备份 | 适配依赖生态升级与历史数据格式演化 |
-| **完善性维护（65%）** | 3 套模板升级为 6 套中式模板、证件照压缩上传与显隐开关、画布缩放、简历重命名弹窗、整库原子恢复、社区规则包 JSON 导入导出 | 响应用户评审反馈，大幅提升产品实用价值 |
+| **改正性维护（17%）** | 修复 URL/战队/项目编号正则过贪婪、空白标题校验、BOSS `credential_present` 登录态误判、JD 招聘邮箱脱敏、150% DPI 布局断点与 CORS 安全瑕疵 | 消除功能、UI 与隐私安全缺陷，守住质量底线 |
+| **适应性维护（18%）** | 迁移 `httpx2` 消除警告；`init_db()` 幂等增量建表/加列平滑兼容 v1.0/v1.1 旧 SQLite；`BackupService` 兼容 v1.0 快照；适配 `mergedao/mcp-jobs` 官方 Chrome CDP 登录 | 适配外部工具协议升级与历史数据格式演化 |
+| **完善性维护（65%）** | 6 套模板与证件照、整库原子恢复、上传 PDF/DOCX 脱敏拆解经历与关键词、多关键词 MCP 岗位雷达与预设清洗、双门禁 AI 差距诊断、商业级 7 视图工作台与 `Ctrl+K` 检索 | 持续响应真实求职痛点，达到拟真商用软件体验 |
 
 ### 5.2 标准化软件维护与紧急修补（Hotfix）流程
 

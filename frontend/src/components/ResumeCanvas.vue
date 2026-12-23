@@ -167,7 +167,7 @@ function onItemDragEnd() {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-3 w-full">
+  <div class="flex flex-col items-center gap-3 w-full resume-preview">
     <!-- A4 单页溢出预警提示（FR-09） -->
     <div
       v-if="overflowMm > 0"
@@ -187,7 +187,7 @@ function onItemDragEnd() {
         fontScaleClass,
         isDragOverCanvas ? 'border-blue-500 ring-4 ring-blue-100' : 'border-slate-200',
       ]"
-      :style="zoomScale !== 1 ? { transform: `scale(${zoomScale})` } : undefined"
+      :style="{zoom:zoomScale}"
       @dragover="onCanvasDragOver"
       @dragleave="onCanvasDragLeave"
       @drop="onCanvasDrop"

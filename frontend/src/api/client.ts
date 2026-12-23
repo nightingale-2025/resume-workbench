@@ -1,4 +1,22 @@
 import type {
+  AdapterStatus,
+  GapAnalysisReport,
+  JobAdapterType,
+  JobCollectReport,
+  JobFilterPreset,
+  JobFilterPresetPayload,
+  JobPosting,
+  JobStatus,
+  JobTrends,
+  LlmClientConfig,
+  McpPlatformLoginResult,
+  McpPlatformName,
+  McpRuntimeStatus,
+  ProfileReadiness,
+  ResumeFileExtractResult,
+  ResumeParseResult,
+} from '../types/job'
+import type {
   Experience,
   ExperienceCategory,
   ExperiencePayload,
@@ -11,9 +29,10 @@ import type {
 } from '../types/resume'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { headers, ...rest } = init || {}
   const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
-    ...init,
+    ...rest,
+    headers: { 'Content-Type': 'application/json', ...(headers || {}) },
   })
   if (!res.ok) {
     let msg = `请求失败 (${res.status})`
@@ -39,7 +58,14 @@ export const api = {
   seedDemo: () => request<{ experiences: number; resumes: number }>('/api/seed-demo', { method: 'POST' }),
   exportBackup: () => request<Record<string, unknown>>('/api/backup/export'),
   importBackup: (bundle: unknown) =>
-    request<{ experiences: number; resumes: number; redaction_rules: number }>('/api/backup/import', {
+    request<{
+      experiences: number
+      resumes: number
+      redaction_rules: number
+      job_filter_presets?: number
+      job_postings?: number
+      gap_analyses?: number
+    }>('/api/backup/import', {
       method: 'POST',
       body: JSON.stringify(bundle),
     }),
@@ -131,4 +157,130 @@ export const api = {
       '/api/redaction-rules/import',
       { method: 'POST', body: JSON.stringify({ rules }) }
     ),
+
+  // M7 岗位筛选预设
+  listJobPresets: () => request<JobFilterPreset[]>('/api/job-presets'),
+  createJobPreset: (payload: JobFilterPresetPayload) =>
+    request<JobFilterPreset>('/api/job-presets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateJobPreset: (id: number, payload: JobFilterPresetPayload) =>
+    request<JobFilterPreset>(`/api/job-presets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteJobPreset: (id: number) => request<void>(`/api/job-presets/${id}`, { method: 'DELETE' }),
+
+  // M7 数据源探测、真实 MCP 会话控制、采集治理、粘贴/JSON 推送、岗位池与方向趋势
+  listJobAdapters: () => request<AdapterStatus[]>('/api/jobs/adapters'),
+  getMcpStatus: () => request<McpRuntimeStatus>('/api/mcp/status'),
+  triggerMcpLogin: (platform: McpPlatformName, waitSeconds = 180) =>
+    request<McpPlatformLoginResult>('/api/mcp/platform-login', {
+      method: 'POST',
+      body: JSON.stringify({ platform, wait_seconds: waitSeconds }),
+    }),
+  collectJobs: (payload: {
+    adapter: JobAdapterType
+    keyword?: string
+    keywords?: string[]
+    city?: string
+    salary?: string
+    work_year?: string
+    education?: string
+    job_type?: string
+    max_pages?: number
+    preset_id?: number | null
+    inline_preset?: JobFilterPresetPayload | null
+    force_refresh?: boolean
+    match_any_keyword?: boolean
+  }) =>
+    request<JobCollectReport>('/api/jobs/collect', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  enrichJobDetail: (id: number) =>
+    request<JobPosting>(`/api/jobs/${id}/enrich-detail`, { method: 'POST' }),
+
+  // M8-Intake 简历文件本地文本提取与双门禁脱敏 AI 经历/关键词提取
+  extractResumeFileText: (filename: string, contentBase64: string) =>
+    request<ResumeFileExtractResult>('/api/resume-intake/extract-text', {
+      method: 'POST',
+      body: JSON.stringify({ filename, content_base64: contentBase64 }),
+    }),
+  parseRedactedResume: (
+    payload: {
+      redacted_resume_text: string
+      use_llm?: boolean
+      llm_config?: LlmClientConfig
+    },
+    apiKey = ''
+  ) =>
+    request<ResumeParseResult>('/api/resume-intake/parse', {
+      method: 'POST',
+      headers: apiKey.trim() ? { 'X-LLM-API-Key': apiKey.trim() } : {},
+      body: JSON.stringify(payload),
+    }),
+  ingestJobs: (payload: {
+    raw_text?: string
+    jobs?: Array<Record<string, unknown>>
+    source_platform?: string
+    source_url?: string
+    preset_id?: number | null
+    apply_filter?: boolean
+  }) =>
+    request<JobCollectReport>('/api/jobs/ingest', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listJobs: (params?: {
+    status_filter?: JobStatus | ''
+    platform?: string
+    job_category?: string
+    q?: string
+    sort?: 'match_desc' | 'date_desc'
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.status_filter) qs.set('status_filter', params.status_filter)
+    if (params?.platform) qs.set('platform', params.platform)
+    if (params?.job_category) qs.set('job_category', params.job_category)
+    if (params?.q?.trim()) qs.set('q', params.q.trim())
+    if (params?.sort) qs.set('sort', params.sort)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return request<JobPosting[]>(`/api/jobs${suffix}`)
+  },
+  updateJob: (
+    id: number,
+    payload: { status?: JobStatus; linked_resume_id?: number | null; notes?: string }
+  ) =>
+    request<JobPosting>(`/api/jobs/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteJob: (id: number) => request<void>(`/api/jobs/${id}`, { method: 'DELETE' }),
+  getJobTrends: () => request<JobTrends>('/api/jobs/trends'),
+
+  // M8 双门禁脱敏 AI 差距诊断与客观画像评估
+  runJobGapAnalysis: (
+    jobId: number,
+    payload: {
+      resume_id?: number | null
+      redacted_resume_markdown: string
+      redacted_pool_summary?: string
+      use_llm?: boolean
+      llm_config?: LlmClientConfig
+    },
+    apiKey = ''
+  ) =>
+    request<GapAnalysisReport>(`/api/jobs/${jobId}/gap-analysis`, {
+      method: 'POST',
+      headers: apiKey.trim() ? { 'X-LLM-API-Key': apiKey.trim() } : {},
+      body: JSON.stringify(payload),
+    }),
+  listJobGapAnalyses: (jobId: number) =>
+    request<GapAnalysisReport[]>(`/api/jobs/${jobId}/gap-analyses`),
+  getProfileReadiness: (resumeId?: number | null) => {
+    const suffix = resumeId ? `?resume_id=${resumeId}` : ''
+    return request<ProfileReadiness>(`/api/profile/readiness${suffix}`)
+  },
 }

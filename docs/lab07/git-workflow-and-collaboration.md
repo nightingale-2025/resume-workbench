@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- |
 | **`main`** | 主发布分支 | 永久 | 始终保持可编译、可运行、已验证的稳定发布状态；常规功能开发**禁止直接提交至 `main`**，统一经由 `dev` 集成验收后通过 `--no-ff` 合入，并打 Annotated Tag 锁定基线。 |
 | **`dev`** | 集成开发分支 | 永久 | 团队日常集成主干，所有新特性分支均从 `dev` 切出并合并回 `dev` 进行联调与 CI 自动化检查；若出现紧急文档/线上 hotfix 直接更新 `main`，须立即同步回合 `dev` 防止主干分叉。 |
-| **`feature/<module>`** | 特性开发分支 | 临时/归档 | 按模块或迭代目标隔离开发（如 `feature/profile-and-rules-service`、`feature/fastapi-api-routers`、`feature/v1.1-polish-enhancements`、`feature/v1.1-course-audit-hardening`），自测与 CI 通过后合入 `dev`。 |
+| **`feature/<module>`** | 特性开发分支 | 临时/归档 | 按模块或迭代目标隔离开发（如 `feature/profile-and-rules-service`、`feature/fastapi-api-routers`、`feature/v1.1-polish-enhancements`、`feature/v1.1-course-audit-hardening`、`feature/v1.2-job-radar-and-gap-analysis`），自测与 CI 通过后合入 `dev`。 |
 | **`fix/<issue-id>`** | 缺陷修复分支 | 临时 | 针对测试阶段在 GitHub Issues 中登记的缺陷切出修复并关联 Issue 编号闭环。 |
 
 ```mermaid
@@ -43,6 +43,15 @@ gitGraph
     merge feature/v1.1-course-audit-hardening id: "merge v1.1 hardening"
     checkout main
     merge dev id: "release v1.1.0" tag: "v1.1.0"
+    checkout dev
+    branch feature/v1.2-job-radar-and-gap-analysis
+    checkout feature/v1.2-job-radar-and-gap-analysis
+    commit id: "v1.2 MCP radar/intake/gap/7-view"
+    commit id: "v1.2 UML/SRS/Lab2-10 docs"
+    checkout dev
+    merge feature/v1.2-job-radar-and-gap-analysis id: "merge v1.2 feature"
+    checkout main
+    merge dev id: "release v1.2.0" tag: "v1.2.0"
 ```
 
 ---
@@ -101,12 +110,12 @@ Automatic merge failed; fix conflicts and then commit the result.
 | SCI 标识符 | 配置项名称 | 存储路径 | 当前版本 | 配置状态 | 变更控制方式 |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `SCI-DOC-SPMP` | 项目管理计划与敏捷回顾 | `docs/lab01-plan.md` | `v1.1` | `Released` | 迭代评审更新 |
-| `SCI-DOC-SRS` | 软件需求规格说明书（含 DFD/RTM） | `docs/lab02/SRS.md` | `v1.1` | `Released` | CCB 变更单受控 |
-| `SCI-MOD-UML` | UML 用例/架构/类/时序/E-R 模型 | `docs/lab03~05/*.drawio` | `v1.1` | `Released` | XML 校验 + 评审 |
-| `SCI-SRC-BE` | FastAPI 后端服务源代码 | `backend/app/**/*.py` | `v1.1.0` | `Released` | Git Flow + CI 门禁 |
-| `SCI-SRC-FE` | Vue 3 前端工作台源代码 | `frontend/src/**/*` | `v1.1.0` | `Released` | Git Flow + CI 门禁 |
-| `SCI-TST-ALL` | 自动化单元/集成/性能测试套件 | `backend/tests/*`, `backend/scripts/*`, `frontend/src/utils/*.test.ts` | `v1.1.0` | `Released` | CI 强制全绿 |
-| `SCI-OPS-CI` | 一键启动脚本与持续集成配置 | `start.ps1`, `.github/workflows/ci.yml` | `v1.1.0` | `Released` | 发布前实测验证 |
+| `SCI-DOC-SRS` | 软件需求规格说明书（含 DFD/9表字典/RTM） | `docs/lab02/SRS.md` | `v1.2` | `Released` | CCB 变更单受控 |
+| `SCI-MOD-UML` | UML 用例(3)/架构/11节点DAG/类/时序(3)/9表ER 模型 | `docs/lab03~05/*.drawio`（10 份） | `v1.2` | `Released` | XML 校验 + 评审 |
+| `SCI-SRC-BE` | FastAPI 后端服务源代码（13 服务 / 43 操作） | `backend/app/**/*.py` | `v1.2.0` | `Released` | Git Flow + CI 门禁 |
+| `SCI-SRC-FE` | Vue 3 前端 7 视图工作台与异步编辑器源码 | `frontend/src/**/*` | `v1.2.0` | `Released` | Git Flow + CI 门禁 |
+| `SCI-TST-ALL` | 自动化单元/集成/性能测试套件（62 后端 + 17 前端） | `backend/tests/*`, `backend/scripts/*`, `frontend/src/utils/*.test.ts` | `v1.2.0` | `Released` | CI 强制全绿 |
+| `SCI-OPS-CI` | 一键启动脚本与持续集成配置 | `start.ps1`, `.github/workflows/ci.yml` | `v1.2.0` | `Released` | 发布前实测验证 |
 
 ### 4.2 正式配置基线与 Git Tag 里程碑表
 
@@ -116,7 +125,8 @@ Automatic merge failed; fix conflicts and then commit the result.
 | `v0.5-lab05-design` | 实验 5 设计基线 | `6896438` | 冻结 8 份 UML/架构/3NF E-R 图纸与数据库物理 DDL |
 | `v0.7-lab07-gitflow` | 实验 7 协作基线 | `0340e41` | 完成后端全量服务路由组装、并行开发冲突合并与 Git 协作规范 |
 | `v1.0.0` | 实验 10 首次全栈交付 | `304ea02` | 完成 Vue 3 + FastAPI 全栈工作台、3 套模板与纯本地脱敏闭环 |
-| `v1.1.0` | v1.1 完善与全 12 讲加固发布 | `main` 最新合并节点 | 升级 6 套中式模板、证件照、原子备份恢复、代码重构、CORS 加固、CI 流水线与全套文档同步 |
+| `v1.1.0` | v1.1 完善与全 12 讲加固发布 | `0aebe0c` | 升级 6 套中式模板、证件照、原子备份恢复、代码重构、CORS 加固、CI 流水线与全套文档同步 |
+| `v1.2.0` | v1.2 岗位雷达与双门禁 AI 差距诊断发布 | `main` 最新合并节点 | 新增 M7 MCP 岗位雷达与筛选治理、M8 双门禁 AI 差距诊断与简历上传解析、10 类内置 PII 规则、商业级 7 视图工作台与 10 份 UML/ER 图纸全量同步 |
 
 ---
 

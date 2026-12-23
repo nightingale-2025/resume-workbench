@@ -168,3 +168,125 @@ class RedactionRule(Base):
     )
 
     profile: Mapped["UserProfile"] = relationship(back_populates="redaction_rules")
+
+
+class JobFilterPreset(Base):
+    """岗位筛选预设限制实体（对应表 job_filter_presets，M7 模块）。"""
+
+    __tablename__ = "job_filter_presets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    keywords_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    bonus_keywords_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    exclude_keywords_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    cities_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    min_salary_k: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_work_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    education_levels_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    job_types_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+
+class JobPosting(Base):
+    """筛选推送至工作台的目标岗位实体（对应表 job_postings，M7 模块）。"""
+
+    __tablename__ = "job_postings"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('inbox','shortlisted','tailored','archived')",
+            name="ck_job_posting_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_platform: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    external_id: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    company: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    city: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    salary_text: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    salary_min_k: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    salary_max_k: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    work_year: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    work_year_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    education: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    job_type: Mapped[str] = mapped_column(String(32), nullable=False, default="校招")
+    job_category: Mapped[str] = mapped_column(String(64), nullable=False, default="技术研发")
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    jd_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    extracted_skills_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    coverage: Mapped[str] = mapped_column(String(32), nullable=False, default="manual_paste")
+    cache_status: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")
+    fetched_at: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    match_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="inbox")
+    filter_preset_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("job_filter_presets.id", ondelete="SET NULL"), nullable=True
+    )
+    linked_resume_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+
+class JobFetchCache(Base):
+    """招聘采集 TTL 缓存与过期兜底实体（对应表 job_fetch_cache，参考 mcp-jobs 治理机制）。"""
+
+    __tablename__ = "job_fetch_cache"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    cache_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    source_platform: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    is_empty: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    stale_until: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class GapAnalysis(Base):
+    """脱敏后 AI 岗位差距诊断报告实体（对应表 gap_analyses，M8 模块）。"""
+
+    __tablename__ = "gap_analyses"
+    __table_args__ = (
+        CheckConstraint(
+            "mode IN ('local_rules','llm_enhanced')",
+            name="ck_gap_analysis_mode",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("job_postings.id", ondelete="CASCADE"), nullable=False
+    )
+    resume_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    mode: Mapped[str] = mapped_column(String(24), nullable=False, default="local_rules")
+    llm_model: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    match_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    matched_requirements_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    pool_missing_items_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    override_suggestions_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    true_gaps_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    action_plan_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    redacted_prompt_fallback: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )

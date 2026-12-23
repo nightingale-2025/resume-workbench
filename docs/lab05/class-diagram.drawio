@@ -1,231 +1,299 @@
-<mxfile host="app.diagrams.net" modified="2026-11-03T11:00:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
-  <diagram id="class-diagram-1" name="核心模块UML类图（中英双语注释版）">
-    <mxGraphModel dx="1520" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1490" pageHeight="720" math="0" shadow="0">
+<mxfile host="app.diagrams.net" modified="2026-12-23T17:20:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
+  <diagram id="class-diagram-v12" name="核心模块UML类图（v1.2.0全栈领域与策略模型）">
+    <mxGraphModel dx="1620" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
         <!-- 标题 -->
-        <mxCell id="cls_title" value="核心模块 UML 类图（左：经历母库与多岗位简历领域模型 ｜ 右：本地隐私脱敏策略管道）" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
-          <mxGeometry x="340" y="6" width="810" height="28" as="geometry" />
+        <mxCell id="cls_title" value="核心模块 UML 类图（v1.2.0 · 上半区：简历母库与本地脱敏策略管道 ｜ 下半区：M7 岗位雷达适配器与 M8 双门禁 AI 差距诊断）" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="160" y="6" width="1280" height="28" as="geometry" />
         </mxCell>
 
-        <!-- 左半区：个人简历与经历领域类 -->
+        <!-- ==================== 上半区：v1.1 简历核心与本地脱敏策略管道 ==================== -->
         <!-- UserProfile -->
-        <mxCell id="cls_profile" value="UserProfile（个人基础信息）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="30" y="45" width="295" height="206" as="geometry" />
+        <mxCell id="cls_profile" value="UserProfile（个人基础信息）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="25" y="42" width="290" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="cls_profile_attr" value="- id: int  // 主键 ID&#xa;- name: str  // 姓名&#xa;- phone: str  // 手机号&#xa;- email: str  // 电子邮箱&#xa;- location: str  // 所在城市&#xa;- links: list[LinkItem]  // 个人主页链接&#xa;- avatarDataUrl: str  // 证件照 Base64" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_profile">
-          <mxGeometry y="28" width="295" height="114" as="geometry" />
+        <mxCell id="cls_profile_attr" value="- id: int  // 主键 ID&#xa;- name / phone / email: str  // 联系 PII&#xa;- location / summary: str  // 城市与简介&#xa;- links: list[LinkItem]  // 个人主页&#xa;- avatarDataUrl: str  // 证件照 Base64" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_profile">
+          <mxGeometry y="26" width="290" height="96" as="geometry" />
         </mxCell>
-        <mxCell id="cls_profile_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#93C5FD;" vertex="1" parent="cls_profile">
-          <mxGeometry y="142" width="295" height="8" as="geometry" />
+        <mxCell id="cls_profile_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#93C5FD;" vertex="1" parent="cls_profile">
+          <mxGeometry y="122" width="290" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_profile_mth" value="+ validateContacts(): bool  // 校验手机邮箱格式&#xa;+ getExplicitPiiValues(): list  // 提取待脱敏字段&#xa;+ updateProfile(dto): UserProfile  // 更新资料" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_profile">
-          <mxGeometry y="150" width="295" height="56" as="geometry" />
+        <mxCell id="cls_profile_mth" value="+ validateContacts(): bool  // 校验手机邮箱&#xa;+ getExplicitPiiValues(): list  // 提取待脱敏词&#xa;+ updateProfile(dto): UserProfile" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_profile">
+          <mxGeometry y="130" width="290" height="60" as="geometry" />
         </mxCell>
 
         <!-- Resume -->
-        <mxCell id="cls_resume" value="Resume（多岗位简历版本）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="385" y="45" width="315" height="232" as="geometry" />
+        <mxCell id="cls_resume" value="Resume（多岗位简历版本）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="380" y="42" width="315" height="214" as="geometry" />
         </mxCell>
-        <mxCell id="cls_resume_attr" value="- id: int  // 简历主键 ID&#xa;- title: str  // 简历版本名称&#xa;- jobCategory: str  // 投递岗位分类&#xa;- templateId: str  // 所选6套模板标识&#xa;- sectionOrder: list[str]  // 板块排列顺序&#xa;- themeConfig: dict  // 主题色/字号/页边距/照片" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_resume">
-          <mxGeometry y="28" width="315" height="114" as="geometry" />
+        <mxCell id="cls_resume_attr" value="- id: int  // 简历主键 ID&#xa;- title / jobCategory: str  // 名称与岗位分类&#xa;- templateId: str  // 6 套结构化模板标识&#xa;- sectionOrder: list[str]  // 板块顺序&#xa;- themeConfig: dict  // 配色/字号/页边距/照片" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_resume">
+          <mxGeometry y="26" width="315" height="96" as="geometry" />
         </mxCell>
-        <mxCell id="cls_resume_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#93C5FD;" vertex="1" parent="cls_resume">
-          <mxGeometry y="142" width="315" height="8" as="geometry" />
+        <mxCell id="cls_resume_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#93C5FD;" vertex="1" parent="cls_resume">
+          <mxGeometry y="122" width="315" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_resume_mth" value="+ duplicate(newTitle): Resume  // 一键克隆副本&#xa;+ replaceItemsAtomic(items): void  // 事务保存排序&#xa;+ switchTemplate(tplId): void  // 切换模板&#xa;+ toRenderDTO(): ResumeRenderDTO  // 组装渲染DTO" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_resume">
-          <mxGeometry y="150" width="315" height="82" as="geometry" />
+        <mxCell id="cls_resume_mth" value="+ duplicate(newTitle): Resume  // 深拷贝副本&#xa;+ replaceItemsAtomic(items): void  // 原子保存&#xa;+ resetItemOverride(expId): void  // 恢复母库&#xa;+ toRenderDTO(): ResumeRenderDTO" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_resume">
+          <mxGeometry y="130" width="315" height="84" as="geometry" />
         </mxCell>
 
         <!-- Experience -->
-        <mxCell id="cls_exp" value="Experience（经历素材母库）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#C2410C;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="30" y="360" width="295" height="264" as="geometry" />
+        <mxCell id="cls_exp" value="Experience（经历素材母库 SSOT）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#C2410C;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="25" y="332" width="290" height="236" as="geometry" />
         </mxCell>
-        <mxCell id="cls_exp_attr" value="- id: int  // 经历主键 ID&#xa;- category: ExpCategory  // 经历种类枚举&#xa;- title: str  // 经历标题&#xa;- organization: str  // 所属学校/公司/组织&#xa;- role: str  // 担任角色&#xa;- startDate: str  // 开始年月 (YYYY-MM)&#xa;- endDate: str | None  // 结束年月(空为至今)&#xa;- contentMd: str  // Markdown 详情正文&#xa;- tags: list[str]  // 技术与能力标签" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_exp">
-          <mxGeometry y="28" width="295" height="156" as="geometry" />
+        <mxCell id="cls_exp_attr" value="- id: int  // 经历主键 ID&#xa;- category: ExpCategory  // 6 大经历种类&#xa;- title / organization / role: str&#xa;- startDate / endDate: str  // YYYY-MM&#xa;- isCurrent: bool  // 是否持续至今&#xa;- contentMd: str  // Markdown 详情正文&#xa;- tags: list[str]  // 技术与能力标签" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_exp">
+          <mxGeometry y="26" width="290" height="132" as="geometry" />
         </mxCell>
-        <mxCell id="cls_exp_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#FDBA74;" vertex="1" parent="cls_exp">
-          <mxGeometry y="184" width="295" height="8" as="geometry" />
+        <mxCell id="cls_exp_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#FDBA74;" vertex="1" parent="cls_exp">
+          <mxGeometry y="158" width="290" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_exp_mth" value="+ validateDateRange(): bool  // 校验日期先后&#xa;+ matchesQuery(q, cat): bool  // 条件筛选匹配&#xa;+ formatDuration(): str  // 格式化起止时间" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_exp">
-          <mxGeometry y="192" width="295" height="72" as="geometry" />
-        </mxCell>
-
-        <!-- ResumeItem（遵循第6讲领域模型规范：外键通过关联表达，不画为属性） -->
-        <mxCell id="cls_item" value="ResumeItem（简历-经历关联项）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="385" y="360" width="315" height="202" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_item_attr" value="- id: int  // 关联记录主键 ID&#xa;- sortOrder: int  // 板块内拖拽排序号&#xa;- overrideTitle: str | None  // 单版本覆写标题&#xa;- overrideContentMd: str | None  // 覆写正文" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_item">
-          <mxGeometry y="28" width="315" height="82" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_item_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#FCD34D;" vertex="1" parent="cls_item">
-          <mxGeometry y="110" width="315" height="8" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_item_mth" value="+ resolveTitle(exp): str  // 优先取覆写标题&#xa;+ resolveContent(exp): str  // 优先取覆写正文&#xa;+ applyOverride(title, md): void  // 设置微调&#xa;+ resetToMaster(): void  // 恢复同步母库" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_item">
-          <mxGeometry y="118" width="315" height="84" as="geometry" />
+        <mxCell id="cls_exp_mth" value="+ validateDateRange(): bool  // 校验日期顺序&#xa;+ matchesQuery(q, cat): bool  // 条件检索&#xa;+ countReferences(): int  // 统计简历引用" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_exp">
+          <mxGeometry y="166" width="290" height="70" as="geometry" />
         </mxCell>
 
-        <!-- 右半区：本地隐私脱敏管道（聚合 + 继承策略模式） -->
+        <!-- ResumeItem -->
+        <mxCell id="cls_item" value="ResumeItem（简历-经历关联与覆写）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="380" y="332" width="315" height="196" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_item_attr" value="- id: int  // 关联主键 ID&#xa;- sortOrder: int  // 拖拽排序序号&#xa;- overrideTitle: str | None  // 局部覆写标题&#xa;- overrideContentMd: str | None  // 覆写正文" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_item">
+          <mxGeometry y="26" width="315" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_item_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#FCD34D;" vertex="1" parent="cls_item">
+          <mxGeometry y="106" width="315" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_item_mth" value="+ resolveTitle(exp): str  // 覆写优先合并&#xa;+ resolveContent(exp): str  // 覆写优先合并&#xa;+ applyOverride(title, md): void&#xa;+ resetToMaster(): void  // 一键恢复母库" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_item">
+          <mxGeometry y="114" width="315" height="82" as="geometry" />
+        </mxCell>
+
         <!-- LocalRedactionPipeline -->
-        <mxCell id="cls_pipe" value="LocalRedactionPipeline（本地脱敏管道）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="770" y="45" width="330" height="196" as="geometry" />
+        <mxCell id="cls_pipe" value="LocalRedactionPipeline（本地脱敏管道）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="780" y="42" width="340" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="cls_pipe_attr" value="- strategies: list[RedactionRuleStrategy]  // 策略链&#xa;- promptTemplates: dict[str, str]  // AI 提示词模板" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_pipe">
-          <mxGeometry y="28" width="330" height="46" as="geometry" />
+        <mxCell id="cls_pipe_attr" value="- strategies: list[RedactionRuleStrategy]  // 策略链&#xa;- builtinPiiRules: list[10类统一内置规则]&#xa;- promptTemplates: dict[str, str]  // AI 提示词" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_pipe">
+          <mxGeometry y="26" width="340" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="cls_pipe_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#6EE7B7;" vertex="1" parent="cls_pipe">
-          <mxGeometry y="74" width="330" height="8" as="geometry" />
+        <mxCell id="cls_pipe_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#6EE7B7;" vertex="1" parent="cls_pipe">
+          <mxGeometry y="86" width="340" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_pipe_mth" value="+ registerStrategy(s): void  // 注册脱敏规则策略&#xa;+ renderMarkdown(dto): str  // 组装明文 Markdown&#xa;+ execute(dto, opts): RedactionResult  // 执行脱敏&#xa;+ attachPrompt(md, presetId): str  // 拼接 AI Prompt" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_pipe">
-          <mxGeometry y="82" width="330" height="114" as="geometry" />
+        <mxCell id="cls_pipe_mth" value="+ execute(dto, opts): RedactionResult  // 脱敏&#xa;+ extractContextRules(text): list  // 裸词派生&#xa;+ auditResidualPii(text): list[str]  // 残留审计" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_pipe">
+          <mxGeometry y="94" width="340" height="96" as="geometry" />
         </mxCell>
 
         <!-- RedactionResult -->
-        <mxCell id="cls_res" value="RedactionResult（脱敏输出结果）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1165" y="45" width="295" height="196" as="geometry" />
+        <mxCell id="cls_res" value="RedactionResult（脱敏审计结果）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="42" width="350" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="cls_res_attr" value="+ originalMarkdown: str  // 原始简历文本&#xa;+ redactedMarkdown: str  // 脱敏后文本&#xa;+ exportPayload: str  // 最终导出复制内容&#xa;+ totalHits: int  // 敏感词命中总次数&#xa;+ matches: list[RedactionMatch]  // 命中明细" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_res">
-          <mxGeometry y="28" width="295" height="96" as="geometry" />
+        <mxCell id="cls_res_attr" value="+ originalMarkdown / redactedMarkdown: str&#xa;+ exportPayload: str  // 脱敏稿+可选Prompt&#xa;+ totalHits: int  // 敏感词命中总数&#xa;+ matches: list[RedactionMatch]  // 区间明细" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_res">
+          <mxGeometry y="26" width="350" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="cls_res_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#6EE7B7;" vertex="1" parent="cls_res">
-          <mxGeometry y="124" width="295" height="8" as="geometry" />
+        <mxCell id="cls_res_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#6EE7B7;" vertex="1" parent="cls_res">
+          <mxGeometry y="114" width="350" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_res_mth" value="+ buildDiffSegments(): list  // 生成高亮对比片段&#xa;+ hasUnredactedPii(): bool  // 检查是否残留敏感词" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_res">
-          <mxGeometry y="132" width="295" height="64" as="geometry" />
+        <mxCell id="cls_res_mth" value="+ buildDiffSegments(): list  // 双栏对比高亮&#xa;+ hasUnredactedPii(): bool  // 零残留判定" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_res">
+          <mxGeometry y="122" width="350" height="68" as="geometry" />
         </mxCell>
 
         <!-- <<abstract>> RedactionRuleStrategy -->
-        <mxCell id="cls_strat" value="&amp;lt;&amp;lt;abstract&amp;gt;&amp;gt;&#xa;RedactionRuleStrategy（脱敏规则策略基类）" style="swimlane;fontStyle=3;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="935" y="310" width="340" height="154" as="geometry" />
+        <mxCell id="cls_strat" value="&amp;lt;&amp;lt;abstract&amp;gt;&amp;gt;&#xa;RedactionRuleStrategy（脱敏策略基类）" style="swimlane;fontStyle=3;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=38;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="275" width="340" height="122" as="geometry" />
         </mxCell>
-        <mxCell id="cls_strat_attr" value="# ruleName: str  // 规则名称&#xa;# enabled: bool  // 是否启用&#xa;# priority: int  // 执行优先级（按序扫描）" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_strat">
-          <mxGeometry y="40" width="340" height="58" as="geometry" />
+        <mxCell id="cls_strat_attr" value="# ruleName: str  /  # enabled: bool  /  # priority: int" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_strat">
+          <mxGeometry y="38" width="340" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="cls_strat_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C4B5FD;" vertex="1" parent="cls_strat">
-          <mxGeometry y="98" width="340" height="8" as="geometry" />
+        <mxCell id="cls_strat_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#C4B5FD;" vertex="1" parent="cls_strat">
+          <mxGeometry y="68" width="340" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls_strat_mth" value="+ scan(text: str): list[RedactionMatch]*  // 抽象扫描方法&#xa;+ isEnabled(): bool  // 返回规则启停状态" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_strat">
-          <mxGeometry y="106" width="340" height="48" as="geometry" />
-        </mxCell>
-
-        <!-- 具体子类 1：ProfilePiiRule -->
-        <mxCell id="cls_sub1" value="ProfilePiiRule（个人信息规则）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="755" y="538" width="220" height="136" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub1_attr" value="- profileFields: dict  // 姓名/联系源" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub1">
-          <mxGeometry y="28" width="220" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub1_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#DDD6FE;" vertex="1" parent="cls_sub1">
-          <mxGeometry y="68" width="220" height="8" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub1_mth" value="+ scan(text): list  // 扫描显式 PII&#xa;+ escapeLiteral(s): str  // 特殊字符转义" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub1">
-          <mxGeometry y="76" width="220" height="60" as="geometry" />
+        <mxCell id="cls_strat_mth" value="+ scan(text: str): list[RedactionMatch]*  // 抽象扫描" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_strat">
+          <mxGeometry y="76" width="340" height="46" as="geometry" />
         </mxCell>
 
-        <!-- 具体子类 2：BuiltinRegexRule -->
-        <mxCell id="cls_sub2" value="BuiltinRegexRule（内置正则规则）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="995" y="538" width="220" height="136" as="geometry" />
+        <!-- 3 个脱敏策略子类 -->
+        <mxCell id="cls_sub1" value="ProfilePiiRule（显式 PII）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=24;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="780" y="458" width="235" height="96" as="geometry" />
         </mxCell>
-        <mxCell id="cls_sub2_attr" value="- regexType: str  // 手机/邮箱/URL&#xa;- placeholder: str  // 语义占位符" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub2">
-          <mxGeometry y="28" width="220" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub2_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#DDD6FE;" vertex="1" parent="cls_sub2">
-          <mxGeometry y="68" width="220" height="8" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub2_mth" value="+ scan(text): list  // 正则全局扫描&#xa;+ compilePattern(): RegExp  // 编译正则" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub2">
-          <mxGeometry y="76" width="220" height="60" as="geometry" />
+        <mxCell id="cls_sub1_body" value="- profileFields: dict&#xa;+ scan(text): list  // 姓名/联系替换" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub1">
+          <mxGeometry y="24" width="235" height="72" as="geometry" />
         </mxCell>
 
-        <!-- 具体子类 3：CustomDictRule -->
-        <mxCell id="cls_sub3" value="CustomDictRule（自定义词典规则）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1235" y="538" width="225" height="136" as="geometry" />
+        <mxCell id="cls_sub2" value="BuiltinRegexRule（10类内置）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=24;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="458" width="250" height="96" as="geometry" />
         </mxCell>
-        <mxCell id="cls_sub3_attr" value="- pattern: str  // 自定义词或正则&#xa;- matchType: exact|regex  // 匹配模式" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub3">
-          <mxGeometry y="28" width="225" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub3_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#DDD6FE;" vertex="1" parent="cls_sub3">
-          <mxGeometry y="68" width="225" height="8" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_sub3_mth" value="+ scan(text): list  // 按词长优先扫描&#xa;+ validateRegex(): bool  // 校验正则语法" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub3">
-          <mxGeometry y="76" width="225" height="60" as="geometry" />
+        <mxCell id="cls_sub2_body" value="- 手机/邮箱/身份证/URL/学号/导师/战队&#xa;+ scan(text): list  // 严边界+裸词派生" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub2">
+          <mxGeometry y="24" width="250" height="72" as="geometry" />
         </mxCell>
 
-        <!-- UML 类间关系（两端标注角色名与多重性，使用标准构造型 <<use>> / <<create>>） -->
-        <!-- 关联：UserProfile 与 Resume -->
-        <mxCell id="r_prof_res" value="拥有" style="endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_profile" target="cls_resume">
+        <mxCell id="cls_sub3" value="CustomDictRule（自定义词典）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=24;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1315" y="458" width="245" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_sub3_body" value="- pattern / matchType (exact|regex)&#xa;+ scan(text): list  // 按词长优先替换" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_sub3">
+          <mxGeometry y="24" width="245" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- 分区虚线分隔 -->
+        <mxCell id="band_div" style="endArrow=none;dashed=1;html=1;strokeColor=#94A3B8;strokeWidth=1.4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="25" y="600" as="sourcePoint" />
+            <mxPoint x="1570" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="band2_lbl" value="v1.2 新增核心领域类与策略模式（M7 岗位雷达适配器与缓存治理 ｜ M8 双门禁 AI 差距诊断、简历解析与 LLM 网关）" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="606" width="980" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 下半区：v1.2 M7 岗位雷达 + M8 AI 差距诊断 ==================== -->
+        <!-- <<abstract>> JobSourceAdapter -->
+        <mxCell id="cls_adp" value="&amp;lt;&amp;lt;abstract&amp;gt;&amp;gt;&#xa;JobSourceAdapter（岗位源适配器）" style="swimlane;fontStyle=3;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=38;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="25" y="644" width="275" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_adp_body" value="+ name: str  // 适配器标识&#xa;+ probeStatus(): AdapterStatusOut*&#xa;+ searchJobs(keywords, city, limit): list*&#xa;+ enrichDetail(url, platform): str*" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_adp">
+          <mxGeometry y="38" width="275" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- McpJobsAdapter & OfflineDemoAdapter -->
+        <mxCell id="cls_mcp" value="McpJobsAdapter&#xa;(mcp-jobs stdio)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="25" y="845" width="132" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_mcp_body" value="+ probeStatus()&#xa;+ platformLogin()&#xa;+ searchJobs()&#xa;+ enrichDetail()" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="cls_mcp">
+          <mxGeometry y="34" width="132" height="111" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls_off" value="OfflineDemoAdapter&#xa;(离线演示/回退)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=34;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="168" y="845" width="132" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_off_body" value="+ probeStatus()&#xa;+ searchJobs()&#xa;+ offlineSample()&#xa;(零网络可测)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="cls_off">
+          <mxGeometry y="34" width="132" height="111" as="geometry" />
+        </mxCell>
+
+        <!-- JobFilterPreset & JobFetchCache -->
+        <mxCell id="cls_preset" value="JobFilterPreset（筛选预设）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0369A1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="345" y="644" width="245" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_preset_body" value="- name: str (unique)&#xa;- keywords / excludeKeywords: list&#xa;- cities / education / jobTypes: list&#xa;- minSalaryK / maxWorkYears: int?&#xa;+ evaluate(job, anyKw): (bool, reason)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_preset">
+          <mxGeometry y="26" width="245" height="136" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls_cache" value="JobFetchCache（采集TTL缓存）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="345" y="845" width="245" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_cache_body" value="- cacheKey: str (unique)&#xa;- sourcePlatform / payloadJson: str&#xa;- isEmpty: bool  // 2m 空缓存&#xa;- expiresAt / staleUntil: datetime&#xa;+ isFresh() / canServeStale(): bool" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_cache">
+          <mxGeometry y="26" width="245" height="119" as="geometry" />
+        </mxCell>
+
+        <!-- JobPosting -->
+        <mxCell id="cls_job" value="JobPosting（工作台目标岗位）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="645" y="644" width="275" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_job_attr" value="- id / sourcePlatform / externalId&#xa;- title / company / city / salaryText&#xa;- salaryMinK / salaryMaxK / workYearMin&#xa;- education / jobType / jobCategory&#xa;- sourceUrl / jdText (已脱敏招聘邮箱)&#xa;- extractedSkills: list[str]&#xa;- matchScore: int / status: JobStatus&#xa;- notes: str  // 跟进备注" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_job">
+          <mxGeometry y="26" width="275" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_job_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#93C5FD;" vertex="1" parent="cls_job">
+          <mxGeometry y="182" width="275" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_job_mth" value="+ normalizeJdAndSkills(): void&#xa;+ enrichFullJd(rawJd): void&#xa;+ transitionStatus(next): void" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_job">
+          <mxGeometry y="190" width="275" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- GapAnalysis -->
+        <mxCell id="cls_gap" value="GapAnalysis（双门禁 AI 差距报告）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="644" width="290" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_gap_attr" value="- id: int / mode: local_rules|llm_enhanced&#xa;- llmModel: str  // 绝不存储 API Key&#xa;- matchScore: int / summary: str&#xa;- matchedRequirements: list (含部分命中)&#xa;- poolMissingItems: list (母库漏选)&#xa;- overrideSuggestions: list (覆写建议)&#xa;- trueGaps / actionPlan: list (P0/P1)&#xa;- redactedPromptFallback: str" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_gap">
+          <mxGeometry y="26" width="290" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_gap_sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#FCD34D;" vertex="1" parent="cls_gap">
+          <mxGeometry y="182" width="290" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_gap_mth" value="+ assertZeroPiiGate(text): void  // 422拦截&#xa;+ computeLocalRuleGaps(): GapAnalysis&#xa;+ computeReadinessMetrics(): Readiness" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_gap">
+          <mxGeometry y="190" width="290" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- OpenAICompatibleClient & ResumeIntakeService -->
+        <mxCell id="cls_llm" value="OpenAICompatibleClient（模型网关）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="644" width="245" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_llm_body" value="- baseUrl / model: str&#xa;- apiKey: str (仅内存按次透传)&#xa;+ completeJson(sys, usr): dict&#xa;+ fallbackOnTimeout(): None" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_llm">
+          <mxGeometry y="26" width="245" height="122" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cls_intake" value="ResumeIntakeService（简历解析）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="838" width="245" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_intake_body" value="+ extractText(base64File): str&#xa;  (PDF/DOCX/MD/TXT 内存提取不落盘)&#xa;+ parseRedacted(text, key): ParseOut&#xa;  (二次 PII 拦截 -> 经历+关键词)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=6;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="cls_intake">
+          <mxGeometry y="26" width="245" height="126" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 上半区 UML 关系 ==================== -->
+        <mxCell id="r_prof_res" value="拥有 1 : 0..*" style="endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_profile" target="cls_resume">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_prof_res_s" value="1" style="edgeLabel;html=1;align=left;verticalAlign=bottom;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
-          <mxGeometry x="-0.72" relative="1" as="geometry"><mxPoint y="-10" as="offset" /></mxGeometry>
-        </mxCell>
-        <mxCell id="r_prof_res_t" value="0..*" style="edgeLabel;html=1;align=right;verticalAlign=top;fontSize=10;fontColor=#1D4ED8;" vertex="1" connectable="0" parent="r_prof_res">
-          <mxGeometry x="0.72" relative="1" as="geometry"><mxPoint y="12" as="offset" /></mxGeometry>
-        </mxCell>
-
-        <!-- 组合：Resume 组合 ResumeItem -->
-        <mxCell id="r_res_item" value="组合" style="endArrow=open;startArrow=diamondThin;startFill=1;startSize=12;endSize=9;html=1;strokeColor=#B45309;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_resume" target="cls_item">
+        <mxCell id="r_res_item" value="组合 1 : 0..*" style="endArrow=open;startArrow=diamondThin;startFill=1;startSize=12;endSize=9;html=1;strokeColor=#B45309;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_resume" target="cls_item">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_res_item_s" value="1" style="edgeLabel;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#B45309;" vertex="1" connectable="0" parent="r_res_item">
-          <mxGeometry x="-0.76" relative="1" as="geometry"><mxPoint x="12" as="offset" /></mxGeometry>
-        </mxCell>
-        <mxCell id="r_res_item_t" value="0..* items" style="edgeLabel;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#B45309;" vertex="1" connectable="0" parent="r_res_item">
-          <mxGeometry x="0.76" relative="1" as="geometry"><mxPoint x="12" as="offset" /></mxGeometry>
-        </mxCell>
-
-        <!-- 关联：ResumeItem 引用 Experience -->
-        <mxCell id="r_item_exp" value="引用" style="endArrow=open;endSize=9;html=1;strokeColor=#C2410C;strokeWidth=1.5;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_item" target="cls_exp">
+        <mxCell id="r_item_exp" value="引用 0..* : 1" style="endArrow=open;endSize=9;html=1;strokeColor=#C2410C;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_item" target="cls_exp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_item_exp_s" value="0..*" style="edgeLabel;html=1;align=right;verticalAlign=bottom;fontSize=10;fontColor=#C2410C;" vertex="1" connectable="0" parent="r_item_exp">
-          <mxGeometry x="-0.72" relative="1" as="geometry"><mxPoint y="-10" as="offset" /></mxGeometry>
-        </mxCell>
-        <mxCell id="r_item_exp_t" value="1" style="edgeLabel;html=1;align=left;verticalAlign=top;fontSize=10;fontColor=#C2410C;" vertex="1" connectable="0" parent="r_item_exp">
-          <mxGeometry x="0.72" relative="1" as="geometry"><mxPoint y="12" as="offset" /></mxGeometry>
-        </mxCell>
-
-        <!-- 依赖：LocalRedactionPipeline 只读依赖 Resume (<<use>>) -->
-        <mxCell id="r_pipe_res" value="&amp;lt;&amp;lt;use&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#047857;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_resume">
+        <mxCell id="r_pipe_res" value="&amp;lt;&amp;lt;use&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#047857;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_resume">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-
-        <!-- 依赖：LocalRedactionPipeline 创建 RedactionResult (<<create>>) -->
-        <mxCell id="r_pipe_out" value="&amp;lt;&amp;lt;create&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#059669;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_res">
+        <mxCell id="r_pipe_out" value="&amp;lt;&amp;lt;create&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#059669;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_res">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-
-        <!-- 聚合：LocalRedactionPipeline 聚合 RedactionRuleStrategy -->
-        <mxCell id="r_pipe_strat" value="聚合" style="endArrow=open;startArrow=diamondThin;startFill=0;startSize=12;endSize=9;html=1;strokeColor=#6D28D9;strokeWidth=1.6;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_strat">
+        <mxCell id="r_pipe_strat" value="聚合 1 : 0..*" style="endArrow=open;startArrow=diamondThin;startFill=0;startSize=12;endSize=9;html=1;strokeColor=#6D28D9;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_pipe" target="cls_strat">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_pipe_strat_s" value="1" style="edgeLabel;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#6D28D9;" vertex="1" connectable="0" parent="r_pipe_strat">
-          <mxGeometry x="-0.75" relative="1" as="geometry"><mxPoint x="12" as="offset" /></mxGeometry>
-        </mxCell>
-        <mxCell id="r_pipe_strat_t" value="0..* strategies" style="edgeLabel;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#6D28D9;" vertex="1" connectable="0" parent="r_pipe_strat">
-          <mxGeometry x="0.75" relative="1" as="geometry"><mxPoint x="14" as="offset" /></mxGeometry>
-        </mxCell>
-
-        <!-- 继承：3 个具体规则子类继承 RedactionRuleStrategy -->
-        <mxCell id="r_inh_1" value="继承" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#6D28D9;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_sub1" target="cls_strat">
+        <mxCell id="r_inh_1" value="继承" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_sub1" target="cls_strat">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="865" y="500" />
-              <mxPoint x="1105" y="500" />
+              <mxPoint x="897" y="426" />
+              <mxPoint x="1160" y="426" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="r_inh_2" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.5;" edge="1" parent="1" source="cls_sub2" target="cls_strat">
+        <mxCell id="r_inh_2" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.4;" edge="1" parent="1" source="cls_sub2" target="cls_strat">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r_inh_3" value="继承" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#6D28D9;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_sub3" target="cls_strat">
+        <mxCell id="r_inh_3" value="继承" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#7C3AED;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_sub3" target="cls_strat">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1347" y="500" />
-              <mxPoint x="1105" y="500" />
+              <mxPoint x="1437" y="426" />
+              <mxPoint x="1160" y="426" />
             </Array>
           </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== 下半区 UML 关系（零交叉） ==================== -->
+        <mxCell id="r_adp_mcp" value="继承" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#0284C7;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_mcp" target="cls_adp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="91" y="814" />
+              <mxPoint x="162" y="814" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_adp_off" style="endArrow=block;endFill=0;endSize=11;html=1;strokeColor=#0284C7;strokeWidth=1.4;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cls_off" target="cls_adp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="234" y="814" />
+              <mxPoint x="162" y="814" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_preset_job" value="筛选命中 0..1 : 0..*" style="endArrow=open;endSize=9;html=1;strokeColor=#0369A1;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_preset" target="cls_job">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_cache_job" value="&amp;lt;&amp;lt;cache&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#475569;strokeWidth=1.3;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_cache" target="cls_job">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_job_gap" value="组合 1 : 0..*" style="endArrow=open;startArrow=diamondThin;startFill=1;startSize=12;endSize=9;html=1;strokeColor=#B45309;strokeWidth=1.6;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_job" target="cls_gap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_gap_llm" value="&amp;lt;&amp;lt;use&amp;gt;&amp;gt; 零PII" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#047857;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_gap" target="cls_llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_intake_llm" value="&amp;lt;&amp;lt;use&amp;gt;&amp;gt; 可选AI" style="endArrow=open;dashed=1;endSize=9;html=1;strokeColor=#047857;strokeWidth=1.4;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cls_intake" target="cls_llm">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

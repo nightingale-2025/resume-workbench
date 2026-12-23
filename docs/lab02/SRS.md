@@ -2,8 +2,8 @@
 ## 软件需求规格说明书
 
 - **文档编号**：`SRS-RW-2026-001`
-- **文档版本**：`v1.1`（对齐当前已实现系统基线）
-- **编写日期**：`2026-12-08`
+- **文档版本**：`v1.2`（对齐当前 v1.2.0 已交付系统基线）
+- **编写日期**：`2026-12-23`
 - **适用课程**：暨南大学网络空间安全学院《软件工程实验》
 
 ---
@@ -34,6 +34,7 @@
     - [3.3.1 内置正则与自定义词典本地脱敏](#331-内置正则与自定义词典本地脱敏)
     - [3.3.2 原文/脱敏对比预览与 AI 润色导出](#332-原文脱敏对比预览与-ai-润色导出)
     - [3.3.3 整库 JSON 备份、原子恢复与演示初始化](#333-整库-json-备份原子恢复与演示初始化)
+  - [3.4 岗位雷达采集、简历解析与双门禁 AI 差距诊断（v1.2 新增）](#34-岗位雷达采集简历解析与双门禁-ai-差距诊断v12-新增)
 - [4. 产品的非功能性需求](#4-产品的非功能性需求)
   - [4.1 外部接口说明](#41-外部接口说明)
     - [4.1.1 用户接口](#411-用户接口)
@@ -56,9 +57,13 @@
     - [5.2.3 多岗位简历版本（resumes）](#523-多岗位简历版本resumes)
     - [5.2.4 简历-经历关联与局部覆写（resume_items）](#524-简历-经历关联与局部覆写resume_items)
     - [5.2.5 自定义脱敏规则（redaction_rules）](#525-自定义脱敏规则redaction_rules)
+    - [5.2.6 岗位筛选预设（job_filter_presets）](#526-岗位筛选预设job_filter_presets)
+    - [5.2.7 工作台目标岗位（job_postings）](#527-工作台目标岗位job_postings)
+    - [5.2.8 招聘采集缓存（job_fetch_cache）](#528-招聘采集缓存job_fetch_cache)
+    - [5.2.9 岗位差距诊断报告（gap_analyses）](#529-岗位差距诊断报告gap_analyses)
   - [5.3 需求双向跟踪矩阵（RTM）](#53-需求双向跟踪矩阵rtm)
 - [附录 A：需求确认与需求承诺书](#附录-a需求确认与需求承诺书)
-- [附录 B：需求变更控制规程与 v1.1 变更申请单](#附录-b需求变更控制规程与-v11-变更申请单)
+- [附录 B：需求变更控制规程与 v1.1 / v1.2 变更申请单](#附录-b需求变更控制规程与-v11--v12-变更申请单)
 
 ---
 
@@ -87,7 +92,7 @@
 | 计算机软件文档编制规范 [GB/T 8567-2006] | 中国标准出版社 | 全国信息技术标准化技术委员会 | 2006-03 |
 | IEEE Std 830-1998 Software Requirements Specifications [IEEE-830] | IEEE Computer Society | IEEE Software Engineering Standards Committee | 1998-06 |
 | 需求调研报告 [DOC-RW-SURVEY-01] | 暨南大学网络空间安全学院课程项目组 | 项目开发者 | 2026-10 |
-| 系统需求清单（FR-01~FR-20 / NFR-01~NFR-08） [DOC-RW-REQ-02] | 暨南大学网络空间安全学院课程项目组 | 项目开发者 | 2026-10 |
+| 系统需求清单（FR-01~FR-28 / NFR-01~NFR-08） [DOC-RW-REQ-02] | 暨南大学网络空间安全学院课程项目组 | 项目开发者 | 2026-12 |
 | UML 用例建模与规约文档 [DOC-RW-UML-03] | 暨南大学网络空间安全学院课程项目组 | 项目开发者 | 2026-10 |
 
 ### 1.4 术语和缩略语
@@ -180,39 +185,35 @@ flowchart TD
 
 #### 2.2.1 系统用例模型
 
-> 专业 Draw.io 细分用例图源文件参见：[use-case-1-experience-and-workbench.drawio](../lab03/use-case-1-experience-and-workbench.drawio)、[use-case-2-template-and-redaction.drawio](../lab03/use-case-2-template-and-redaction.drawio)。
+> 专业 Draw.io 细分用例图源文件参见：[use-case-1-experience-and-workbench.drawio](../lab03/use-case-1-experience-and-workbench.drawio)、[use-case-2-template-and-redaction.drawio](../lab03/use-case-2-template-and-redaction.drawio)、[use-case-3-job-radar-and-gap-analysis.drawio](../lab03/use-case-3-job-radar-and-gap-analysis.drawio)（v1.2 新增）。
 
 ```mermaid
 flowchart LR
     U(["👤 求职/升学用户"])
 
-    subgraph SYS["Resume Workbench 可交互式个人简历工作台"]
+    subgraph SYS["Resume Workbench 可交互式个人简历与求职工作台（v1.2）"]
         UC1(["管理个人基础信息与证件照"])
-        UC2(["维护经历素材母库"])
-        UC3(["管理多岗位简历版本"])
-        UC4(["拖拽组装简历与局部覆写"])
-        UC5(["切换模板、微调主题与导出PDF"])
-        UC6(["管理自定义脱敏词典与规则包"])
+        UC2(["维护经历素材母库与简历上传解析"])
+        UC3(["管理多岗位简历版本与拖拽覆写"])
+        UC5(["切换6套模板、微调主题与导出PDF"])
+        UC6(["管理自定义脱敏词典与10类内置PII规则"])
         UC7(["本地脱敏对比预览与AI协作导出"])
         UC8(["整库JSON备份与原子恢复"])
+        UC9(["MCP跨平台岗位雷达采集与预设筛选"])
+        UC10(["双门禁脱敏AI岗位差距诊断与客观画像"])
     end
 
     EXT1(["🖨️ 浏览器打印引擎"])
-    EXT2(["🤖 外部AI助手（仅人工粘贴脱敏稿）"])
-    EXT3(["📦 社区脱敏规则包（JSON文件）"])
+    EXT2(["🤖 OpenAI兼容模型 / 本地Ollama / 外部AI"])
+    EXT3(["📦 社区脱敏规则包 / 整库备份 JSON"])
+    EXT4(["🧭 本机 mcp-jobs (官方Chrome CDP)"])
 
-    U --> UC1
-    U --> UC2
-    U --> UC3
-    U --> UC4
-    U --> UC5
-    U --> UC6
-    U --> UC7
-    U --> UC8
+    U --> UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
 
     UC5 --> EXT1
-    UC6 -.->|"用户导入/导出"| EXT3
-    UC7 -.->|"复制脱敏文本+Prompt"| EXT2
+    UC6 & UC8 -.->|"用户导入/导出"| EXT3
+    UC7 & UC10 & UC2 -.->|"仅零PII脱敏文本"| EXT2
+    UC9 <-->|"stdio / 扫码会话"| EXT4
 ```
 
 #### 2.2.2 业务流模型
@@ -541,6 +542,14 @@ flowchart LR
     U --> UC73
 ```
 
+### 3.4 岗位雷达采集、简历解析与双门禁 AI 差距诊断（v1.2 新增）
+
+1. **功能说明**（对应 `FR-21` ~ `FR-28`）：
+   - **本地简历上传脱敏解析（M8-Intake）**：支持拖拽上传 PDF/DOCX/MD/TXT 简历或粘贴纯文本，后端内存提取纯文本（不落盘、不出网）返回前端，经浏览器 M6 本地脱敏并审计零残留后，通过双门禁解析自动拆解出结构化经历草稿与多选求职关键词，一键导入经历母库。
+   - **多源岗位雷达与筛选治理（M7）**：集成 `mergedao/mcp-jobs`（支持官方 Chrome 扫码登录与 `mcp_job_detail` 完整 JD 补全）、手动粘贴 JD/JSON 与离线演示源；支持多关键词合并检索（`match_any_keyword`）、10 分钟热缓存/2 分钟空缓存/24 小时过期兜底、分平台冷却限流及预设硬规则清洗（必含/加分/排除词、城市、薪资、年限、学历、性质），输出可审计淘汰原因与方向趋势统计（含显式失效条件）。
+   - **双门禁 AI 差距诊断与商业级 7 视图工作台（M8 + M4）**：前端 M6 本地脱敏 + 后端 422 二次 PII 拦截后，按次透传 `X-LLM-API-Key`（绝不落库）调用 OpenAI 兼容模型/本地 Ollama（或自动降级本地规则引擎），按 JD 原话输出已匹配/部分命中/母库漏选/覆写建议/P0-P1 真缺口与周行动计划，并提供零主观打分客观画像及 7 视图工作台（含 `Ctrl+K` 快捷检索与异步独立简历编辑器）。
+2. **参与者**：求职/升学用户、本机 `mcp-jobs` (Chrome CDP)、OpenAI 兼容模型 / 本地 Ollama。
+
 ---
 
 ## 4. 产品的非功能性需求
@@ -573,6 +582,12 @@ flowchart LR
 | API-16 ~ 19b | `GET / POST /api/redaction-rules`、`POST /api/redaction-rules/import`、`PUT / DELETE /api/redaction-rules/{id}` | 自定义脱敏词典 CRUD 与社区规则包 JSON 幂等批量导入 |
 | API-20a / 20b | `GET /api/backup/export`、`POST /api/backup/import` | 整库 JSON 备份导出与事务校验原子恢复 |
 | API-21 | `POST /api/seed-demo` | 幂等装载课程演示示例数据 |
+| API-22 ~ 25 | `GET/POST/PUT/DELETE /api/job-presets[/{id}]` | 岗位筛选预设限制 CRUD（M7） |
+| API-26a/b/c | `GET /api/jobs/adapters`、`GET /api/mcp/status`、`POST /api/mcp/platform-login` | 数据源探测、MCP 四平台会话状态检测与拉起官方 Chrome 扫码登录 |
+| API-27 ~ 28 | `POST /api/jobs/collect`、`POST /api/jobs/ingest` | 多关键词 MCP 岗位采集（含缓存/冷却/预设过滤）与手动粘贴 JD/JSON 导入 |
+| API-29 ~ 32 | `GET/PATCH/DELETE /api/jobs[/{id}]`、`POST /api/jobs/{id}/enrich-detail`、`GET /api/jobs/trends` | 岗位池检索/流转更新/删除、完整官方 JD 补全（自动脱敏招聘邮箱）与方向趋势统计 |
+| API-33 ~ 34 | `POST/GET /api/jobs/{id}/gap-analysis[es]`、`GET /api/profile/readiness` | 双门禁隐私脱敏 AI 岗位差距诊断（Key 请求头透传不落库）与零主观客观画像 |
+| API-35a/b | `POST /api/resume-intake/extract-text`、`POST /api/resume-intake/parse` | 本地 PDF/DOCX/MD/TXT 内存提取纯文本与双门禁脱敏简历结构化解析 |
 
 2. **外部软件与文件接口**：
    - **数据库接口**：通过 SQLAlchemy 2.x ORM 与本地 SQLite 3 文件数据库（`backend/resume_workbench.db`）交互，并启用 `PRAGMA foreign_keys = ON`。
@@ -642,7 +657,7 @@ d. **计算临界值的检查**：
 
 - 严格遵循 `NFR-05` 与 `NFR-06`：前后端代码分离、目录结构清晰，后端遵循 PEP 8 规范并通过 `Ruff` 静态检查零告警，前端开启 TypeScript 严格类型校验并通过 `vue-tsc --noEmit` 零报错。
 - **插件化无侵入扩展**：新增简历模板仅需扩展前端展示组件并注册模板元数据，无需改动数据库表结构与后端代码；脱敏引擎采用三阶段策略链模式，支持随时增删规则。
-- **高覆盖率自动化测试**：核心业务逻辑与 UI 彻底解耦，配备后端 `Pytest` 单元测试与接口集成测试（语句覆盖率 ≥ 80%，当前实测达 97% 且零警告）及前端 `Vitest` 脱敏核心单测，确保后续迭代回归安全。
+- **高覆盖率自动化测试**：核心业务逻辑与 UI 彻底解耦，配备后端 `Pytest` 单元测试与接口集成测试（语句+分支综合覆盖率 ≥ 85%，v1.2.0 实测 62 条后端用例综合覆盖率 **86.80%** 且 0 警告）及前端 `Vitest` 17 条单测，确保后续迭代回归安全。
 
 #### 4.3.4 可转移/换性
 
@@ -682,7 +697,7 @@ c. **后援和恢复操作**：
 
 ### 5.1 E-R 图
 
-根据上述业务与功能需求分析，系统共抽取 5 个核心持久化实体：`user_profile`（个人基础信息）、`experiences`（经历素材母库）、`resumes`（多岗位简历版本）、`resume_items`（简历-经历关联与局部覆写）、`redaction_rules`（自定义脱敏规则），满足关系数据库第三范式（3NF）。实体及关联关系如下图所示：
+根据上述业务与功能需求分析，v1.2.0 系统共抽取 **9 个核心持久化实体**：原有 5 张简历核心表（`user_profile`、`experiences`、`resumes`、`resume_items`、`redaction_rules`）与 v1.2 新增 4 张岗位雷达与差距诊断表（`job_filter_presets`、`job_postings`、`job_fetch_cache`、`gap_analyses`），全部满足关系数据库第三范式（3NF）。实体及关联关系如下图所示：
 
 > 专业 Draw.io 物理 E-R 图源文件参见：[er-diagram.drawio](../lab05/er-diagram.drawio)。
 
@@ -749,17 +764,87 @@ erDiagram
         datetime created_at "创建时间"
     }
 
+    JOB_FILTER_PRESETS {
+        int id PK "预设主键ID"
+        varchar name UK "预设名称(唯一)"
+        text keywords_json "必含关键词JSON"
+        text bonus_keywords_json "加分关键词JSON"
+        text exclude_keywords_json "排除关键词JSON"
+        text cities_json "目标城市JSON"
+        int min_salary_k "最低薪资K"
+        int max_work_years "经验年限上限"
+        text education_levels_json "学历要求JSON"
+        text job_types_json "岗位性质JSON"
+        boolean is_default "是否默认预设"
+    }
+
+    JOB_POSTINGS {
+        int id PK "岗位主键ID"
+        varchar source_platform "来源平台"
+        varchar external_id "平台外部ID"
+        varchar title "岗位名称"
+        varchar company "公司名称"
+        varchar city "城市"
+        varchar salary_text "原始薪资文本"
+        int salary_min_k "最低月薪K"
+        int salary_max_k "最高月薪K"
+        varchar work_year "经验要求文本"
+        int work_year_min "最低年限"
+        varchar education "学历要求"
+        varchar job_type "岗位性质"
+        varchar job_category "职类归类"
+        varchar source_url "原站链接"
+        text jd_text "脱敏后JD正文"
+        text extracted_skills_json "提取技能JSON"
+        int match_score "初始技能匹配度"
+        varchar status "跟进状态枚举"
+        int filter_preset_id FK "命中预设ID"
+        int linked_resume_id FK "绑定简历ID"
+        text notes "跟进备注"
+    }
+
+    JOB_FETCH_CACHE {
+        int id PK "缓存主键ID"
+        varchar cache_key UK "查询缓存键(唯一)"
+        varchar source_platform "来源平台"
+        text payload_json "缓存岗位载荷JSON"
+        boolean is_empty "是否空结果缓存"
+        datetime fetched_at "拉取时间"
+        datetime expires_at "热缓存过期时间"
+        datetime stale_until "过期兜底截止时间"
+    }
+
+    GAP_ANALYSES {
+        int id PK "诊断主键ID"
+        int job_id FK "目标岗位ID"
+        int resume_id FK "关联简历ID"
+        varchar mode "local_rules或llm_enhanced"
+        varchar llm_model "模型名称(不含Key)"
+        int match_score "综合匹配度"
+        text summary "诊断摘要"
+        text matched_requirements_json "已匹配与部分命中JSON"
+        text pool_missing_items_json "母库漏选经历JSON"
+        text override_suggestions_json "局部覆写建议JSON"
+        text true_gaps_json "P0/P1真实缺口JSON"
+        text action_plan_json "周行动计划JSON"
+        text redacted_prompt_fallback "零PII回退Prompt"
+    }
+
     USER_PROFILE ||--o{ RESUMES : "拥有(1:N, CASCADE)"
     USER_PROFILE ||--o{ REDACTION_RULES : "配置(1:N, CASCADE)"
     RESUMES ||--o{ RESUME_ITEMS : "包含(1:N, CASCADE)"
     EXPERIENCES ||--o{ RESUME_ITEMS : "被引用(1:N, CASCADE)"
+    JOB_FILTER_PRESETS |o--o{ JOB_POSTINGS : "筛选命中(SET NULL)"
+    RESUMES |o--o{ JOB_POSTINGS : "定向绑定(SET NULL)"
+    JOB_POSTINGS ||--o{ GAP_ANALYSES : "生成报告(1:N, CASCADE)"
+    RESUMES |o--o{ GAP_ANALYSES : "作为基准(SET NULL)"
 ```
 
 ---
 
 ### 5.2 数据字典
 
-对系统中出现的 5 个核心实体属性进行系统整理，形成标准数据字典，作为后续详细设计、ORM 建模与数据库表结构实现的权威依据。
+对系统中出现的 **9 个核心实体**属性进行系统整理，形成标准数据字典，作为后续详细设计、ORM 建模与数据库表结构实现的权威依据。
 
 #### 5.2.1 个人基础信息（user_profile）
 
@@ -832,6 +917,52 @@ erDiagram
 | enabled | 必填 | 规则启用状态 | 布尔值，默认 `true`；禁用后不参与脱敏替换 |
 | created_at | 必填 | 创建时间 | UTC 时间戳 |
 
+#### 5.2.6 岗位筛选预设（job_filter_presets，v1.2 新增）
+
+| 属性 | 约束 | 释义 | 备注 |
+| :--- | :--- | :--- | :--- |
+| id | 必填，主键，自增 | 筛选预设唯一标识 | — |
+| name | 必填，唯一 | 预设方案名称 | 最大 80 字符，不可重复 |
+| keywords_json / bonus_keywords_json / exclude_keywords_json | 必填 | 必含词/加分词/排除词列表 | JSON 数组字符串，默认 `[]` |
+| cities_json / education_levels_json / job_types_json | 必填 | 目标城市/学历/岗位性质过滤 | JSON 数组字符串，默认 `[]` |
+| min_salary_k / max_work_years | 选填（可空） | 最低月薪(K) / 经验年限上限 | 整型硬过滤边界（`0` 代表应届/实习） |
+| is_default | 必填 | 是否默认预设 | 布尔值，默认 `false` |
+| created_at / updated_at | 必填 | 创建/更新时间 | UTC 时间戳 |
+
+#### 5.2.7 工作台目标岗位（job_postings，v1.2 新增）
+
+| 属性 | 约束 | 释义 | 备注 |
+| :--- | :--- | :--- | :--- |
+| id | 必填，主键，自增 | 目标岗位唯一标识 | — |
+| source_platform / external_id | 必填 | 招聘源平台与外部唯一标识 | 用于跨次采集幂等去重 |
+| title / company / city / salary_text | 必填 | 岗位名称/公司/城市/原始薪资 | 清洗归一化字段 |
+| salary_min_k / salary_max_k / work_year_min | 选填（可空） | 归一化薪资区间(K)与最低经验年限 | 供硬过滤与洞察分桶统计 |
+| work_year / education / job_type / job_category | 必填 | 经验文本/学历/性质/职类归类 | — |
+| source_url / jd_text / extracted_skills_json | 必填 | 原站链接（仅 `http/https`）/ 脱敏后 JD / 提取技能数组 | 入库与补全时自动脱敏招聘邮箱 |
+| coverage / cache_status / fetched_at | 必填 | 数据覆盖状态、缓存状态与采集时间 | 审计追踪字段 |
+| match_score / status / notes | 必填 | 初始技能匹配度、跟进状态（`inbox`/`shortlisted`/`tailored`/`archived`）与备注 | CHECK 约束保障状态合法 |
+| filter_preset_id / linked_resume_id | 选填，外键 | 命中预设 ID / 绑定简历 ID | 均设 `ON DELETE SET NULL`，保持 M2/M3 零反向依赖 |
+
+#### 5.2.8 招聘采集缓存（job_fetch_cache，v1.2 新增）
+
+| 属性 | 约束 | 释义 | 备注 |
+| :--- | :--- | :--- | :--- |
+| id | 必填，主键，自增 | 缓存记录主键 | — |
+| cache_key | 必填，唯一 | 规范化查询缓存键 | 平台+关键词+城市哈希 |
+| source_platform / payload_json / is_empty | 必填 | 平台名、缓存结果 JSON、是否空结果 | 支持 10 分钟热缓存 / 2 分钟空缓存 |
+| fetched_at / expires_at / stale_until | 必填 | 采集时间、热缓存截止、24h 过期兜底截止 | 冷却/限流时自动降级返回 `stale` |
+
+#### 5.2.9 岗位差距诊断报告（gap_analyses，v1.2 新增）
+
+| 属性 | 约束 | 释义 | 备注 |
+| :--- | :--- | :--- | :--- |
+| id | 必填，主键，自增 | 诊断报告主键 | — |
+| job_id | 必填，外键 | 目标岗位 ID | 参照 `job_postings.id`，`ON DELETE CASCADE` |
+| resume_id | 选填，外键 | 参与比对的简历版本 ID | 参照 `resumes.id`，`ON DELETE SET NULL`（空表示全量经历母库） |
+| mode / llm_model / match_score / summary | 必填 | 诊断模式（`local_rules`/`llm_enhanced`）、模型名、综合匹配度与摘要 | 绝不存储 API Key |
+| matched_requirements_json / pool_missing_items_json / override_suggestions_json / true_gaps_json / action_plan_json | 必填 | 结构化已匹配/部分命中项、母库漏选、局部覆写建议、P0/P1 真缺口与行动计划 | JSON 数组字符串，引用 JD 原话 |
+| redacted_prompt_fallback / created_at | 必填 | 零 PII 回退 Prompt 与创建时间 | 供无 Key 场景一键复制给外部 AI |
+
 ---
 
 ### 5.3 需求双向跟踪矩阵（RTM）
@@ -843,11 +974,14 @@ erDiagram
 | **FR-01 ~ FR-02** | 调研 Q4 / 访谈 B | 无 | M1 `ProfileService` / `API-02,03` | `test_profile_update_and_contact_validation`、`IT-01`、`IT-08` |
 | **FR-03 ~ FR-06** | 调研 Q1,Q2 / 访谈 A | 无 | M2 `ExperienceService` / `API-04~08` | `test_experience_service.py`（6 条）、`IT-02`、`IT-09` |
 | **FR-07 ~ FR-09** | 调研 Q2 / 访谈 B / 间接用户 HR | FR-01, FR-10 | M5 `ResumeCanvas` + `ResumeSectionHeader` / `API-12` | `IT-04`、A4 溢出与正交兼容性矩阵（$L_9$） |
-| **FR-10 ~ FR-12** | 调研 Q5 / 访谈 A | FR-03, FR-13 | M4 `App.vue` + M3 `ResumeService` / `API-15,15b` | `test_resume_service.py`（4 条）、`IT-03` |
+| **FR-10 ~ FR-12** | 调研 Q5 / 访谈 A | FR-03, FR-13 | M4 `ResumeEditor.vue` + M3 `ResumeService` / `API-15,15b` | `test_resume_service.py`（4 条）、`IT-03` |
 | **FR-13 ~ FR-15** | 调研 Q1,Q2 | FR-01 | M3 `ResumeService` / `API-09~14` | `test_resume_crud_duplicate_and_override_isolation`、`IT-03,04` |
-| **FR-16 ~ FR-19** | 调研 Q3,Q4,Q6 / 访谈 C | FR-01, FR-11 | M6 `redactionEngine.ts` + M6-S `RedactionRuleService` / `API-16~19b` | `test_redaction_engine.py`（5 条）、`redactionEngine.test.ts`（5 条）、`IT-05,06` |
-| **FR-20** | 数据自主与防丢失约束 | FR-01,03,13,17 | F1 `BackupService` / `API-20a,20b` | `test_backup_service.py`（2 条）、`IT-07,08` 及兼容回归用例（4 条） |
-| **NFR-01 ~ NFR-08** | 系统质量约束 / ISO 9126 | 全部 FR | 全栈分层架构 + CORS 白名单 + CI 流水线 | `benchmark_perf.py`、`IT-09`、`--cov-branch`（95%）、`.github/workflows/ci.yml` |
+| **FR-16 ~ FR-19** | 调研 Q3,Q4,Q6 / 访谈 C | FR-01, FR-11 | M6 `redactionEngine.ts` + `core/pii.py` + M6-S / `API-16~19b` | `test_redaction_engine.py`、`redactionEngine.test.ts`、`gapRedaction.test.ts`、`IT-05,06` |
+| **FR-20** | 数据自主与防丢失约束 | FR-01,03,13,17 | F1 `BackupService` / `API-20a,20b` | `test_backup_service.py`（2 条）、`IT-07,08` 及 v1.0 兼容回归 |
+| **FR-21 ~ FR-23, FR-27** | 调研 Q7 / 访谈 D（v1.2） | FR-03 | M7 `JobService` + `McpJobsAdapter` / `API-22~32` | `test_job_service.py`（11 条）、`jobFilters.test.ts`（2 条）、`IT-10` |
+| **FR-24 ~ FR-26** | 调研 Q7,Q8 / 访谈 D（v1.2） | FR-03, FR-16, FR-21 | M8 `GapAnalysisService` + `ResumeIntakeService` / `API-33~35` | `test_gap_analysis_service.py`（7 条）、`test_resume_intake_service.py`（11 条）、`gapRedaction.test.ts`（6 条）、`IT-10` |
+| **FR-28** | 调研 Q7,Q8 / 访谈 D（v1.2） | 全部 FR | M4 7 视图 `App.vue` + `workspace.ts` + 异步 `ResumeEditor` | `workspace.test.ts`（4 条）、`npm run build`、实机浏览器全视图验收 |
+| **NFR-01 ~ NFR-08** | 系统质量约束 / ISO 9126 | 全部 FR | 11 节点 DAG + CORS 白名单 + CI 流水线 | `benchmark_perf.py`、`IT-09,10`、`--cov-branch`（86.80%）、`.github/workflows/ci.yml` |
 
 ---
 
@@ -872,7 +1006,7 @@ erDiagram
 
 ---
 
-## 附录 B：需求变更控制规程与 v1.1 变更申请单
+## 附录 B：需求变更控制规程与 v1.1 / v1.2 变更申请单
 
 ### B.1 需求变更控制流程（CCB，对标第 5 讲 P144–148）
 
@@ -887,13 +1021,12 @@ flowchart LR
     G --> H["7. 合并基线并打新 Tag 发布"]
 ```
 
-### B.2 v1.0 → v1.1 真实需求变更记录表
+### B.2 v1.0 → v1.1 → v1.2 真实需求变更记录表
 
-| 变更字段 | 变更单 CR-001 | 变更单 CR-002 |
-| :--- | :--- | :--- |
-| **变更编号 / 标题** | `CR-001`：预设模板由 3 套升级至 6 套并支持本地证件照上传 | `CR-002`：补齐整库 JSON 原子恢复与社区规则包本地导入导出 |
-| **提请人 / 日期** | 用户体验评审反馈 / `2026-12-01` | 数据安全与可移植性核查 / `2026-12-02` |
-| **变更原因** | v1.0 仅有 3 套简约模板且无证件照展示，难以覆盖保研与商务投递多场景需求 | v1.0 仅支持备份导出不支持一键导入恢复，缺少社区规则包文件级 IO 闭环 |
-| **影响范围评估** | 数据库 `user_profile` 增量加列 `avatar_data_url`；前端 `ResumeCanvas`、`ProfileModal`、`ThemePanel`；预计 +4 小时 | 新增 `BackupService` 外观层与 `POST /api/backup/import`；前端 `App.vue`、`RedactionModal`；预计 +4 小时 |
-| **审批结论** | **批准纳入 v1.1.0**（合并至 `feature/v1.1-polish-enhancements`） | **批准纳入 v1.1.0**（合并至 `feature/v1.1-polish-enhancements`） |
-| **验证与关闭状态** | `IT-08`、`vue-tsc`、`vite build` 及 6 模板打印验证通过，已关闭 | `test_backup_service.py`、`IT-08` 与旧版快照兼容用例全过，已关闭 |
+| 变更编号 / 标题 | 提请人 / 日期 | 变更原因 | 影响范围评估 | 审批与关闭状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`CR-001`**：预设模板由 3 套升级至 6 套并支持本地证件照上传 | 用户体验评审反馈 / `2026-12-01` | v1.0 仅有 3 套模板且无证件照展示，难以覆盖保研与商务投递多场景 | `user_profile` 增量加列 `avatar_data_url`；前端 `ResumeCanvas`/`ProfileModal`/`ThemePanel` | **已批准并闭环（v1.1.0）** |
+| **`CR-002`**：补齐整库 JSON 原子恢复与社区规则包本地导入导出 | 数据安全与可移植性核查 / `2026-12-02` | v1.0 仅支持导出不支持一键恢复，缺少规则包文件级 IO 闭环 | 新增 `BackupService` 外观层与 `POST /api/backup/import` | **已批准并闭环（v1.1.0）** |
+| **`CR-003`**：新增 M7 岗位雷达采集、预设清洗筛选与完整 JD 补全 | 访谈对象 D 与课程实战任务书 / `2026-12-20` | 跨平台筛岗噪音高、需基于关键词自动拉取并按预设限制过滤推送工作台 | 新增 3 张 3NF 表（`job_filter_presets`/`job_postings`/`job_fetch_cache`）、`JobService`/`McpJobsAdapter`/`job_api.py`（仅依赖 S1） | **已批准并闭环（v1.2.0）** |
+| **`CR-004`**：新增 M8 双门禁脱敏 AI 差距诊断、简历上传解析与 10 类 PII 规则 | 访谈对象 D 与隐私安全红线 / `2026-12-21` | 需支持 PDF/DOCX 简历一键脱敏提取经历与关键词，并由接入 AI 对照 JD 算清能力差距且绝不泄密 | 新增 `gap_analyses` 表、`core/pii.py`、`GapAnalysisService`、`ResumeIntakeService`、`OpenAICompatibleClient`（Key 仅透传不落库） | **已批准并闭环（v1.2.0）** |
+| **`CR-005`**：升级商业级 7 视图求职工作台与异步独立简历编辑器 | 产品验收与易用性重构 / `2026-12-22` | 合并展示求职概览/岗位雷达/岗位库/洞察/匹配分析/经历档案/独立排版编辑器，提升商用软件完成度 | 新增 `workspace.ts`/`jobFilters.ts`/`Distribution`/`JobList`/`Pager`/`ResumeEditor` 异步 chunk 与 `Ctrl+K` 检索 | **已批准并闭环（v1.2.0）** |

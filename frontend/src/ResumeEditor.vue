@@ -1,0 +1,1045 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import {
+  CopyPlus,
+  FilePlus2,
+  Files,
+  GripVertical,
+  Pencil,
+  Plus,
+  Printer,
+  Search,
+  ShieldCheck,
+  Trash2,
+  User,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-vue-next'
+import { api } from './api/client'
+import ExperienceModal from './components/ExperienceModal.vue'
+import OverrideModal from './components/OverrideModal.vue'
+import ProfileModal from './components/ProfileModal.vue'
+import RedactionModal from './components/RedactionModal.vue'
+import ResumeCanvas from './components/ResumeCanvas.vue'
+import ResumeMetaModal from './components/ResumeMetaModal.vue'
+import ThemePanel from './components/ThemePanel.vue'
+import {
+  ALL_CATEGORIES,
+  CATEGORY_META,
+  RESUME_TEMPLATES,
+  type Experience,
+  type ExperienceCategory,
+  type ExperiencePayload,
+  type MergedResumeItem,
+  type RedactionRule,
+  type RedactionRulePayload,
+  type ResumeDetail,
+  type ResumeSummary,
+  type TemplatePresetMeta,
+  type UserProfile,
+} from './types/resume'
+
+const loading = ref(true)
+const toast = ref<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+const profile = ref<UserProfile>({
+  name: '',
+  phone: '',
+  email: '',
+  location: '',
+  links: [],
+  summary: '',
+})
+const experiences = ref<Experience[]>([])
+const resumes = ref<ResumeSummary[]>([])
+const selectedResumeId = ref<number | null>(null)
+const currentResume = ref<ResumeDetail | null>(null)
+const detailError = ref('')
+let detailRequest = 0
+let listRequest = 0
+const redactionRules = ref<RedactionRule[]>([])
+
+// 左侧经历母库筛选状态
+const filterCategory = ref<ExperienceCategory | ''>('')
+const filterSort = ref<'date_desc' | 'date_asc'>('date_desc')
+const filterQuery = ref('')
+
+// 顶部多岗位筛选
+const filterJobCategory = ref('')
+
+// 弹窗状态
+const showProfileModal = ref(false)
+const showExpModal = ref(false)
+const editingExp = ref<Experience | null>(null)
+const showRedactionModal = ref(false)
+
+// 新建简历迷你弹窗
+const showNewResumeModal = ref(false)
+const newResumeForm = reactive({
+  title: '',
+  job_category: '后端开发',
+  template_id: 'capsule',
+})
+
+// 重命名/修改岗位弹窗
+const showEditResumeModal = ref(false)
+const editResumeForm = reactive({
+  title: '',
+  job_category: '',
+})
+
+// 整库 JSON 备份导入文件选择
+
+// 画布预览缩放比例（适配不同分辨率屏幕与教室投影仪）
+const previewArea = ref<HTMLElement | null>(null)
+const fitZoom = ref(0.95)
+const manualZoom = ref<number | null>(null)
+const canvasZoom = computed(() => manualZoom.value ?? fitZoom.value)
+const zoomSteps = [0.3, 0.4, 0.5, 0.6, 0.75, 0.85, 0.95, 1, 1.1]
+const observer = new ResizeObserver(([entry]) => {
+  if (!entry || !entry.contentRect.width) return
+  // A4 纸宽 210mm，按 CSS 的 96px/in 换算，给边框和滚动条留出余量。
+  fitZoom.value = Math.min(
+    1,
+    Math.floor(((entry.contentRect.width - 6) / ((210 * 96) / 25.4)) * 100) / 100,
+  )
+})
+onUnmounted(() => observer.disconnect())
+
+// 单条经历局部覆写编辑弹窗
+const overrideTarget = ref<MergedResumeItem | null>(null)
+const overrideForm = reactive({
+  title: '',
+  content_md: '',
+})
+
+const PRESET_COLORS = [
+  { label: '雾霾蓝灰', value: '#546e8f' },
+  { label: '墨青商务', value: '#3a5d6c' },
+  { label: '学院深蓝', value: '#1e3a5f' },
+  { label: '商务亮蓝', value: '#2563eb' },
+  { label: '网安青绿', value: '#0f766e' },
+  { label: '经典炭黑', value: '#1e293b' },
+]
+
+const TEMPLATES = RESUME_TEMPLATES
+
+function notify(text: string, type: 'ok' | 'err' = 'ok') {
+  toast.value = { type, text }
+  setTimeout(() => {
+    if (toast.value?.text === text) toast.value = null
+  }, 3000)
+}
+
+const selectedExpIds = computed(() => {
+  const ids = new Set<number>()
+  if (!currentResume.value) return ids
+  for (const cat of currentResume.value.section_order) {
+    for (const item of currentResume.value.sections[cat] || []) {
+      ids.add(item.experience_id)
+    }
+  }
+  return ids
+})
+
+const jobCategories = computed(() => {
+  const set = new Set(resumes.value.map((r) => r.job_category))
+  if (filterJobCategory.value) set.add(filterJobCategory.value)
+  return Array.from(set)
+})
+
+const filteredResumes = computed(() =>
+  filterJobCategory.value
+    ? resumes.value.filter((r) => r.job_category === filterJobCategory.value)
+    : resumes.value,
+)
+
+async function refreshExperiences() {
+  experiences.value = await api.listExperiences({
+    category: filterCategory.value,
+    sort: filterSort.value,
+    q: filterQuery.value,
+  })
+}
+
+function applyCurrentDetail(detail: ResumeDetail) {
+  if (selectedResumeId.value === detail.resume_id) {
+    detailRequest++
+    detailError.value = ''
+    currentResume.value = detail
+  }
+}
+
+async function selectResume(preferredId = selectedResumeId.value) {
+  const visible = filteredResumes.value
+  const target = visible.find((r) => r.id === preferredId) ?? visible[0]
+  const nextId = target?.id ?? null
+  const request = ++detailRequest
+  detailError.value = ''
+  if (nextId !== selectedResumeId.value) {
+    selectedResumeId.value = nextId
+    currentResume.value = null
+    showEditResumeModal.value = false
+    showRedactionModal.value = false
+    overrideTarget.value = null
+  }
+  if (nextId === null) return
+  try {
+    const detail = await api.getResume(nextId)
+    if (request === detailRequest) currentResume.value = detail
+  } catch (err) {
+    if (request === detailRequest) {
+      detailError.value = err instanceof Error ? err.message : '读取岗位简历失败'
+      notify(detailError.value, 'err')
+    }
+  }
+}
+
+function changeJobCategory(category: string) {
+  filterJobCategory.value = category
+  return selectResume()
+}
+
+async function refreshResumes(focus?: ResumeDetail) {
+  const request = ++listRequest
+  const selection = selectedResumeId.value
+  const category = filterJobCategory.value
+  const summaries = await api.listResumes()
+  if (request !== listRequest) return
+  resumes.value = summaries
+  if (focus && selection === selectedResumeId.value && category === filterJobCategory.value) {
+    if (category) filterJobCategory.value = focus.job_category
+    await selectResume(focus.resume_id)
+  } else {
+    await selectResume()
+  }
+}
+
+async function loadAll() {
+  loading.value = true
+  try {
+    const [p, rules] = await Promise.all([api.getProfile(), api.listRedactionRules()])
+    profile.value = p
+    redactionRules.value = rules
+    await Promise.all([refreshExperiences(), refreshResumes()])
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '加载后端数据失败，请确认 FastAPI 服务已启动', 'err')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  if (previewArea.value) observer.observe(previewArea.value)
+  loadAll()
+})
+
+async function handleSeedDemo() {
+  try {
+    if (!confirm('加载示例将填写示例个人资料，并创建经历和简历。继续吗？')) return
+    await api.seedDemo()
+    await loadAll()
+    notify('已加载示例')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '装载演示数据失败', 'err')
+  }
+}
+
+function openEditResumeModal() {
+  if (!currentResume.value) return
+  editResumeForm.title = currentResume.value.resume_title
+  editResumeForm.job_category = currentResume.value.job_category
+  showEditResumeModal.value = true
+}
+
+async function handleSaveResumeMeta() {
+  if (!currentResume.value || !editResumeForm.title.trim() || !editResumeForm.job_category.trim()) {
+    return
+  }
+  try {
+    const updated = await api.updateResume(currentResume.value.resume_id, {
+      title: editResumeForm.title.trim(),
+      job_category: editResumeForm.job_category.trim(),
+    })
+    const stillSelected = selectedResumeId.value === updated.resume_id
+    if (stillSelected) showEditResumeModal.value = false
+    await refreshResumes(stillSelected ? updated : undefined)
+    notify('简历名称与目标岗位已更新')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '更新简历信息失败', 'err')
+  }
+}
+
+function stepZoom(delta: -1 | 1) {
+  const steps = delta === 1 ? zoomSteps : [...zoomSteps].reverse()
+  manualZoom.value = steps.find((step) => (step - canvasZoom.value) * delta > 0.001) ?? canvasZoom.value
+}
+
+async function handleSaveProfile(payload: UserProfile) {
+  try {
+    profile.value = await api.updateProfile(payload)
+    showProfileModal.value = false
+    await selectResume()
+    notify('个人基础信息已保存')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '保存失败', 'err')
+  }
+}
+
+function openCreateExp() {
+  editingExp.value = null
+  showExpModal.value = true
+}
+
+function openEditExp(exp: Experience) {
+  editingExp.value = exp
+  showExpModal.value = true
+}
+
+async function handleSaveExperience(payload: ExperiencePayload, editId?: number) {
+  try {
+    if (editId) {
+      await api.updateExperience(editId, payload)
+      notify('母库经历已更新，继承该字段的简历已同步')
+    } else {
+      await api.createExperience(payload)
+      notify('新经历已录入素材母库')
+    }
+    showExpModal.value = false
+    await refreshExperiences()
+    await selectResume()
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '保存经历失败', 'err')
+  }
+}
+
+async function handleDeleteExperience(exp: Experience) {
+  try {
+    const { referenced_resume_count } = await api.getExperienceReferences(exp.id)
+    const hint =
+      referenced_resume_count > 0
+        ? `该经历当前正被 ${referenced_resume_count} 份简历引用，删除后将自动从这些简历中移除。确认删除吗？`
+        : `确认永久删除经历「${exp.title}」吗？`
+    if (!window.confirm(hint)) return
+    await api.deleteExperience(exp.id)
+    await refreshExperiences()
+    await refreshResumes()
+    notify('经历已删除并完成级联清理')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '删除失败', 'err')
+  }
+}
+
+function onPoolCardDragStart(e: DragEvent, expId: number) {
+  e.dataTransfer?.setData('application/x-experience-id', String(expId))
+}
+
+function flattenCurrentItems(resume: ResumeDetail) {
+  const flat: Array<{
+    experience_id: number
+    sort_order: number
+    override_title: string | null
+    override_content_md: string | null
+  }> = []
+  let idx = 0
+  for (const cat of resume.section_order) {
+    for (const item of resume.sections[cat] || []) {
+      flat.push({
+        experience_id: item.experience_id,
+        sort_order: idx++,
+        override_title: item.override_title,
+        override_content_md: item.override_content_md,
+      })
+    }
+  }
+  return flat
+}
+
+async function addExperienceToResume(experienceId: number) {
+  if (!currentResume.value) {
+    notify('请先在顶部创建或选择一份岗位简历', 'err')
+    return
+  }
+  if (selectedExpIds.value.has(experienceId)) {
+    notify('该经历已在当前简历中，已拦截重复添加', 'err')
+    return
+  }
+  const items = flattenCurrentItems(currentResume.value)
+  items.push({
+    experience_id: experienceId,
+    sort_order: items.length,
+    override_title: null,
+    override_content_md: null,
+  })
+  try {
+    await api.saveResumeItems(currentResume.value.resume_id, {
+      section_order: currentResume.value.section_order,
+      items,
+    })
+    await refreshResumes()
+    notify('已加入当前简历并原子保存')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '加入简历失败', 'err')
+  }
+}
+
+async function removeExperienceFromResume(experienceId: number) {
+  if (!currentResume.value) return
+  const items = flattenCurrentItems(currentResume.value)
+    .filter((i) => i.experience_id !== experienceId)
+    .map((item, idx) => ({ ...item, sort_order: idx }))
+  try {
+    await api.saveResumeItems(currentResume.value.resume_id, {
+      section_order: currentResume.value.section_order,
+      items,
+    })
+    await refreshResumes()
+    notify('已从当前简历移出（母库原经历保留）')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '移出失败', 'err')
+  }
+}
+
+async function reorderItemInSection(category: ExperienceCategory, fromIdx: number, toIdx: number) {
+  if (!currentResume.value) return
+  const cloneSections = { ...currentResume.value.sections }
+  const list = [...(cloneSections[category] || [])]
+  const [moved] = list.splice(fromIdx, 1)
+  if (!moved) return
+  list.splice(toIdx, 0, moved)
+  cloneSections[category] = list
+
+  const updatedResume: ResumeDetail = { ...currentResume.value, sections: cloneSections }
+  const items = flattenCurrentItems(updatedResume)
+  try {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
+      section_order: currentResume.value.section_order,
+      items,
+    })
+    applyCurrentDetail(updated)
+    notify('条目拖拽排序已保存')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '排序保存失败', 'err')
+  }
+}
+
+async function moveSectionOrder(category: ExperienceCategory, direction: -1 | 1) {
+  if (!currentResume.value) return
+  const active = currentResume.value.section_order.filter(
+    (c) => (currentResume.value?.sections[c] || []).length > 0,
+  )
+  const pos = active.indexOf(category)
+  const swapWith = active[pos + direction]
+  if (pos < 0 || !swapWith) return
+
+  const order = [...currentResume.value.section_order]
+  const iA = order.indexOf(category)
+  const iB = order.indexOf(swapWith)
+  ;[order[iA], order[iB]] = [order[iB], order[iA]]
+
+  try {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
+      section_order: order,
+      items: flattenCurrentItems(currentResume.value),
+    })
+    applyCurrentDetail(updated)
+    notify('板块展示顺序已更新')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '调整板块顺序失败', 'err')
+  }
+}
+
+function openOverrideEditor(item: MergedResumeItem) {
+  overrideTarget.value = item
+  overrideForm.title = item.display_title
+  overrideForm.content_md = item.display_content_md
+}
+
+function editedOverride(input: string, displayed: string, stored: string | null) {
+  const value = input.trim()
+  return value === displayed.trim() ? stored : value || null
+}
+
+async function saveItemOverride() {
+  if (!currentResume.value || !overrideTarget.value) return
+  const target = overrideTarget.value
+  const items = flattenCurrentItems(currentResume.value).map((entry) =>
+    entry.experience_id === target.experience_id
+      ? {
+          ...entry,
+          override_title: editedOverride(
+            overrideForm.title,
+            target.display_title,
+            target.override_title,
+          ),
+          override_content_md: editedOverride(
+            overrideForm.content_md,
+            target.display_content_md,
+            target.override_content_md,
+          ),
+        }
+      : entry,
+  )
+  try {
+    const updated = await api.saveResumeItems(currentResume.value.resume_id, {
+      section_order: currentResume.value.section_order,
+      items,
+    })
+    applyCurrentDetail(updated)
+    if (overrideTarget.value === target) overrideTarget.value = null
+    notify('局部覆写已保存（不影响母库与其他岗位简历）')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '保存覆写失败', 'err')
+  }
+}
+
+async function handleResetOverride(experienceId: number) {
+  if (!currentResume.value) return
+  try {
+    applyCurrentDetail(await api.resetItemOverride(currentResume.value.resume_id, experienceId))
+    notify('已恢复同步母库最新内容')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '恢复同步失败', 'err')
+  }
+}
+
+function openCreateResume() {
+  if (filterJobCategory.value) newResumeForm.job_category = filterJobCategory.value
+  showNewResumeModal.value = true
+}
+
+async function handleCreateResume() {
+  if (!newResumeForm.title.trim()) return
+  const selection = selectedResumeId.value
+  try {
+    const created = await api.createResume({ ...newResumeForm })
+    showNewResumeModal.value = false
+    newResumeForm.title = ''
+    await refreshResumes(selectedResumeId.value === selection ? created : undefined)
+    notify(`已创建岗位简历「${created.resume_title}」`)
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '创建简历失败', 'err')
+  }
+}
+
+async function handleDuplicateResume() {
+  if (!currentResume.value) return
+  const sourceId = currentResume.value.resume_id
+  const newTitle = window.prompt(
+    '输入克隆后的新简历名称：',
+    `${currentResume.value.resume_title}（副本）`,
+  )
+  if (!newTitle?.trim()) return
+  const newCat =
+    window.prompt('输入目标岗位分类：', currentResume.value.job_category) ||
+    currentResume.value.job_category
+  try {
+    const cloned = await api.duplicateResume(currentResume.value.resume_id, {
+      title: newTitle.trim(),
+      job_category: newCat.trim(),
+    })
+    await refreshResumes(selectedResumeId.value === sourceId ? cloned : undefined)
+    notify(`已一键克隆为「${cloned.resume_title}」`)
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '克隆失败', 'err')
+  }
+}
+
+async function handleDeleteCurrentResume() {
+  if (!currentResume.value) return
+  if (
+    !window.confirm(`确认删除简历「${currentResume.value.resume_title}」？（不会删除母库中的任何经历）`)
+  ) {
+    return
+  }
+  try {
+    await api.deleteResume(currentResume.value.resume_id)
+    await refreshResumes()
+    notify('简历版本已删除')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '删除失败', 'err')
+  }
+}
+
+async function switchTemplate(tpl: TemplatePresetMeta) {
+  if (!currentResume.value) return
+  try {
+    await api.updateResume(currentResume.value.resume_id, {
+      template_id: tpl.id,
+      theme_config: {
+        ...currentResume.value.theme_config,
+        primaryColor: tpl.defaultColor,
+      },
+    })
+    await refreshResumes()
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '切换模板失败', 'err')
+  }
+}
+
+async function updateTheme(patch: Partial<ResumeDetail['theme_config']>) {
+  if (!currentResume.value) return
+  const nextTheme = { ...currentResume.value.theme_config, ...patch }
+  try {
+    applyCurrentDetail(
+      await api.updateResume(currentResume.value.resume_id, { theme_config: nextTheme }),
+    )
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '更新主题失败', 'err')
+  }
+}
+
+async function handleCreateRule(payload: RedactionRulePayload) {
+  try {
+    await api.createRedactionRule(payload)
+    redactionRules.value = await api.listRedactionRules()
+    notify('自定义脱敏规则已保存')
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '保存规则失败', 'err')
+  }
+}
+
+async function handleToggleRule(rule: RedactionRule) {
+  try {
+    await api.updateRedactionRule(rule.id, {
+      name: rule.name,
+      pattern: rule.pattern,
+      replacement: rule.replacement,
+      match_type: rule.match_type,
+      enabled: !rule.enabled,
+    })
+    redactionRules.value = await api.listRedactionRules()
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '更新规则状态失败', 'err')
+  }
+}
+
+async function handleDeleteRule(id: number) {
+  try {
+    await api.deleteRedactionRule(id)
+    redactionRules.value = await api.listRedactionRules()
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '删除规则失败', 'err')
+  }
+}
+
+async function handleImportCommunityPack(rules: RedactionRulePayload[]) {
+  try {
+    const res = await api.importRedactionRulePack(rules)
+    redactionRules.value = await api.listRedactionRules()
+    notify(`社区规则包导入完成：新增 ${res.imported_count} 条，幂等跳过 ${res.skipped_count} 条`)
+  } catch (err) {
+    notify(err instanceof Error ? err.message : '导入社区规则包失败', 'err')
+  }
+}
+
+function handlePrintPdf() {
+  window.print()
+}
+</script>
+
+<template>
+  <div class="resume-editor min-h-screen flex flex-col">
+    <!-- 顶部全局导航栏 -->
+    <header
+      class="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-3">
+        <a class="rw-btn" href="#/overview">← 工作台</a>
+        <div class="flex flex-wrap items-center gap-1.5 border-l border-slate-200 pl-3">
+          <select
+            :value="filterJobCategory"
+            @change="changeJobCategory(($event.target as HTMLSelectElement).value)"
+            class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-700"
+            title="按岗位分类筛选"
+          >
+            <option value="">全部岗位</option>
+            <option v-for="cat in jobCategories" :key="cat" :value="cat">{{ cat }}</option>
+          </select>
+
+          <select
+            :value="selectedResumeId ?? ''"
+            aria-label="简历版本"
+            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 max-w-52"
+            @change="selectResume(Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option v-if="filteredResumes.length === 0" value="">暂无简历版本</option>
+            <option v-for="r in filteredResumes" :key="r.id" :value="r.id">
+              [{{ r.job_category }}] {{ r.title }} ({{ r.item_count }}条)
+            </option>
+          </select>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+            title="新建岗位简历版本"
+            @click="openCreateResume"
+          >
+            <FilePlus2 class="h-3.5 w-3.5" /> 新建
+          </button>
+          <button
+            v-if="currentResume"
+            type="button"
+            class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            title="重命名简历或修改目标岗位"
+            @click="openEditResumeModal"
+          >
+            <Pencil class="h-3.5 w-3.5" />
+          </button>
+          <button
+            v-if="currentResume"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+            title="一键克隆当前简历"
+            @click="handleDuplicateResume"
+          >
+            <CopyPlus class="h-3.5 w-3.5" /> 克隆
+          </button>
+          <button
+            v-if="currentResume"
+            type="button"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+            title="删除当前简历版本"
+            @click="handleDeleteCurrentResume"
+          >
+            <Trash2 class="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <!-- 右侧核心操作按钮 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          @click="showProfileModal = true"
+        >
+          <User class="h-3.5 w-3.5" /> 基础信息
+        </button>
+        <button
+          type="button"
+          :disabled="!currentResume"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
+          @click="showRedactionModal = true"
+        >
+          <ShieldCheck class="h-4 w-4" /> 导出脱敏稿
+        </button>
+        <button
+          type="button"
+          :disabled="!currentResume"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-40"
+          @click="handlePrintPdf"
+        >
+          <Printer class="h-4 w-4" /> 导出 PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- 全局 Toast 提示 -->
+    <div
+      v-if="toast"
+      class="no-print fixed bottom-5 right-5 z-50 rounded-lg px-4 py-2.5 text-xs font-medium shadow-lg text-white"
+      :class="toast.type === 'ok' ? 'bg-slate-900' : 'bg-rose-600'"
+    >
+      {{ toast.text }}
+    </div>
+
+    <!-- 三栏核心工作台 -->
+    <div
+      class="flex-1 grid grid-cols-1 min-[900px]:grid-cols-[248px_minmax(0,1fr)_228px] xl:grid-cols-[280px_minmax(0,1fr)_252px] overflow-hidden print-canvas-wrapper"
+    >
+      <!-- 左栏：经历档案（SSOT） -->
+      <aside class="no-print border-r border-slate-200 bg-white flex flex-col max-h-[calc(100vh-56px)]">
+        <div class="p-3.5 border-b border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              经历档案（{{ experiences.length }}）
+            </h2>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700"
+              @click="openCreateExp"
+            >
+              <Plus class="h-3.5 w-3.5" /> 录入经历
+            </button>
+          </div>
+
+          <div class="relative">
+            <Search class="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+            <input
+              v-model="filterQuery"
+              placeholder="搜索标题 / 组织 / 标签..."
+              class="w-full rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none"
+              @input="refreshExperiences"
+            />
+          </div>
+
+          <div class="flex gap-2">
+            <select
+              v-model="filterCategory"
+              class="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs"
+              @change="refreshExperiences"
+            >
+              <option value="">全部种类</option>
+              <option v-for="cat in ALL_CATEGORIES" :key="cat" :value="cat">
+                {{ CATEGORY_META[cat].label }}
+              </option>
+            </select>
+            <select
+              v-model="filterSort"
+              class="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+              @change="refreshExperiences"
+            >
+              <option value="date_desc">按日期倒序</option>
+              <option value="date_asc">按日期正序</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/50">
+          <div v-if="loading" class="text-center py-10 text-xs text-slate-400">加载中...</div>
+          <div
+            v-else-if="experiences.length === 0"
+            class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 space-y-2"
+          >
+            <p>{{ filterQuery || filterCategory ? '没有匹配的经历' : '暂无经历' }}</p>
+            <button
+              type="button"
+              class="rounded-lg bg-amber-500 px-3 py-1.5 text-white font-medium hover:bg-amber-600"
+              v-if="!filterQuery && !filterCategory"
+              @click="handleSeedDemo"
+            >
+              加载示例
+            </button>
+          </div>
+
+          <article
+            v-for="exp in experiences"
+            :key="exp.id"
+            draggable="true"
+            class="rounded-xl border bg-white p-3 shadow-xs hover:border-blue-400 transition-all cursor-grab active:cursor-grabbing"
+            :class="
+              selectedExpIds.has(exp.id) ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'
+            "
+            @dragstart="onPoolCardDragStart($event, exp.id)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <GripVertical class="h-3.5 w-3.5 text-slate-300 shrink-0" />
+                <span
+                  class="rounded border px-1.5 py-0.5 text-[10px] font-medium"
+                  :class="CATEGORY_META[exp.category].badgeClass"
+                >
+                  {{ CATEGORY_META[exp.category].label }}
+                </span>
+                <span class="text-[11px] font-mono text-slate-400">
+                  {{ exp.start_date
+                  }}{{ exp.is_current ? '~至今' : exp.end_date ? `~${exp.end_date}` : '' }}
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  class="p-1 text-slate-400 hover:text-blue-600"
+                  title="编辑经历"
+                  @click="openEditExp(exp)"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  class="p-1 text-slate-400 hover:text-rose-600"
+                  title="删除经历"
+                  @click="handleDeleteExperience(exp)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <h3 class="mt-1.5 text-xs font-semibold text-slate-900">{{ exp.title }}</h3>
+            <p v-if="exp.organization" class="text-[11px] text-slate-500 mt-0.5">
+              {{ exp.organization }} {{ exp.role ? `· ${exp.role}` : '' }}
+            </p>
+
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1">
+                <span
+                  v-for="t in exp.tags.slice(0, 3)"
+                  :key="t"
+                  class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600"
+                >
+                  #{{ t }}
+                </span>
+              </div>
+              <button
+                v-if="!selectedExpIds.has(exp.id)"
+                type="button"
+                :disabled="!currentResume"
+                class="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+                @click="addExperienceToResume(exp.id)"
+              >
+                + 加入简历
+              </button>
+              <span
+                v-else
+                class="shrink-0 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
+              >
+                已选用
+              </span>
+            </div>
+          </article>
+        </div>
+      </aside>
+
+      <!-- 中栏：A4 实时交互简历画布 -->
+      <main
+        ref="previewArea"
+        class="overflow-auto p-5 bg-slate-200/70 max-h-[calc(100vh-56px)] print-canvas-wrapper"
+      >
+        <div v-if="currentResume" class="no-print mb-3 flex items-center justify-center gap-2">
+          <div
+            class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white/95 px-2.5 py-1 text-xs text-slate-700 shadow-xs"
+          >
+            <button
+              type="button"
+              class="p-0.5 text-slate-500 hover:text-slate-900"
+              title="缩小画布"
+              @click="stepZoom(-1)"
+            >
+              <ZoomOut class="h-3.5 w-3.5" />
+            </button>
+            <span class="w-11 text-center font-mono text-[11px]">
+              {{ Math.round(canvasZoom * 100) }}%
+            </span>
+            <button
+              type="button"
+              class="p-0.5 text-slate-500 hover:text-slate-900"
+              title="放大画布"
+              @click="stepZoom(1)"
+            >
+              <ZoomIn class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              class="ml-1 border-l border-slate-200 pl-2 text-[11px] text-blue-600 hover:text-blue-700"
+              @click="manualZoom = 1"
+            >
+              100%
+            </button>
+            <button class="ml-1 text-xs text-blue-600" @click="manualZoom = null">适应宽度</button>
+          </div>
+        </div>
+        <ResumeCanvas
+          v-if="currentResume"
+          :resume="currentResume"
+          :zoom="canvasZoom"
+          @drop-experience="addExperienceToResume"
+          @remove-item="removeExperienceFromResume"
+          @reorder-item="reorderItemInSection"
+          @move-section="moveSectionOrder"
+          @edit-override="openOverrideEditor"
+          @reset-override="handleResetOverride"
+        />
+        <div
+          v-else
+          class="no-print h-full flex flex-col items-center justify-center text-slate-500 text-sm gap-3"
+        >
+          <p v-if="selectedResumeId !== null">{{ detailError || '正在读取所选简历…' }}</p>
+          <p v-else-if="loading">正在加载工作台…</p>
+          <p v-else-if="filterJobCategory">
+            “{{ filterJobCategory }}”暂无简历，可以新建一份或切换到其他岗位。
+          </p>
+          <template v-else>
+            <div class="editor-icon"><Files /></div>
+            <h2 class="text-lg font-semibold text-slate-800">创建第一份简历</h2>
+            <p>从 {{ experiences.length }} 条经历中选择内容，或直接录入新经历。</p>
+          </template>
+          <button
+            v-if="detailError"
+            type="button"
+            class="text-xs text-blue-700 underline"
+            @click="selectResume()"
+          >
+            重新读取简历
+          </button>
+          <button
+            v-else-if="!loading && selectedResumeId === null"
+            type="button"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            @click="openCreateResume"
+          >
+            新建岗位简历
+          </button>
+        </div>
+      </main>
+
+      <!-- 右栏：模板与排版样式配置（已按 SRP 抽离为 ThemePanel 组件） -->
+      <ThemePanel
+        :templates="TEMPLATES"
+        :preset-colors="PRESET_COLORS"
+        :current-resume="currentResume"
+        @switch-template="switchTemplate"
+        @update-theme="updateTheme"
+      />
+    </div>
+
+    <!-- 弹窗组件群 -->
+    <ExperienceModal
+      :open="showExpModal"
+      :editing="editingExp"
+      @close="showExpModal = false"
+      @save="handleSaveExperience"
+    />
+
+    <ProfileModal
+      :open="showProfileModal"
+      :profile="profile"
+      @close="showProfileModal = false"
+      @save="handleSaveProfile"
+    />
+
+    <RedactionModal
+      :open="showRedactionModal"
+      :resume="currentResume"
+      :rules="redactionRules"
+      @close="showRedactionModal = false"
+      @create-rule="handleCreateRule"
+      @toggle-rule="handleToggleRule"
+      @delete-rule="handleDeleteRule"
+      @import-community-pack="handleImportCommunityPack"
+    />
+
+    <!-- 新建简历弹窗（复用 ResumeMetaModal 组件） -->
+    <ResumeMetaModal
+      v-model:title="newResumeForm.title"
+      v-model:job-category="newResumeForm.job_category"
+      v-model:template-id="newResumeForm.template_id"
+      :open="showNewResumeModal"
+      mode="create"
+      :templates="TEMPLATES"
+      @close="showNewResumeModal = false"
+      @submit="handleCreateResume"
+    />
+
+    <!-- 重命名 / 修改岗位分类弹窗（复用 ResumeMetaModal 组件） -->
+    <ResumeMetaModal
+      v-model:title="editResumeForm.title"
+      v-model:job-category="editResumeForm.job_category"
+      :open="showEditResumeModal"
+      mode="edit"
+      @close="showEditResumeModal = false"
+      @submit="handleSaveResumeMeta"
+    />
+
+    <!-- 单条经历局部覆写弹窗（已按 SRP 抽离为 OverrideModal 组件） -->
+    <OverrideModal
+      v-model:title="overrideForm.title"
+      v-model:content-md="overrideForm.content_md"
+      :open="Boolean(overrideTarget)"
+      :resume-title="currentResume?.resume_title"
+      @close="overrideTarget = null"
+      @submit="saveItemOverride"
+    />
+  </div>
+</template>
