@@ -73,7 +73,17 @@ export interface RawMatch {
   priority: number
 }
 
-export type BuiltinPiiType = 'phone' | 'email' | 'idCard' | 'url'
+export type BuiltinPiiType =
+  | 'phone'
+  | 'email'
+  | 'idCard'
+  | 'url'
+  | 'bareUrl'
+  | 'studentId'
+  | 'supervisor'
+  | 'projectId'
+  | 'teamName'
+  | 'labeledName'
 
 const BUILTIN_PATTERNS: Record<
   BuiltinPiiType,
@@ -103,6 +113,61 @@ const BUILTIN_PATTERNS: Record<
     regex: /https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+(?<![.,;:!?)])/g,
     replacement: '[个人链接]',
   },
+  bareUrl: {
+    label: '无协议链接',
+    name: '内置-无协议链接',
+    regex:
+      /(?<![A-Za-z0-9@/_.-])(?:(?:[A-Za-z0-9-]+\.)+(?:com|cn|net|org|io|me|dev|site)\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+(?<![.,;:!?)])|www\.(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+)?(?<![.,;:!?)]))/g,
+    replacement: '[个人链接]',
+  },
+  studentId: {
+    label: '学号/工号',
+    name: '内置-学号工号',
+    regex: /(?:学号|工号|考号|准考证号)\s*[:：]\s*[A-Za-z0-9_-]{4,24}/g,
+    replacement: '[学号]',
+  },
+  supervisor: {
+    label: '指导教师或联系人',
+    name: '内置-指导教师或联系人',
+    regex: /(?:指导教师|指导老师|导师|联系人)(?:姓名)?[ \t]*[:：][ \t]*([\u4e00-\u9fff·]{2,12}|[A-Za-z][A-Za-z. -]{1,60})/g,
+    replacement: '[联系人]',
+  },
+  projectId: {
+    label: '项目编号',
+    name: '内置-项目编号',
+    regex:
+      /(?:(?:(?:项目|课题|立项)编号|项目代码|项目号)[ \t]*[:：]?[ \t]*([A-Za-z0-9][A-Za-z0-9_-]{2,63})|(?<![\u4e00-\u9fff])编号[ \t]*[:：]?[ \t]*([A-Za-z][A-Za-z0-9_-]{2,63}))/g,
+    replacement: '[项目编号]',
+  },
+  teamName: {
+    label: '战队名称',
+    name: '内置-战队名称',
+    regex:
+      /(?:战队(?:名称|名)?[ \t]*[:：][ \t]*([A-Za-z0-9_.\-\u4e00-\u9fff]{2,32})|(?<![A-Za-z0-9_.-])([A-Za-z0-9][A-Za-z0-9_.-]{1,31})[ \t]*战队|(?:^|(?<=[^\u4e00-\u9fff])|(?<=[原的后入于]))(?!安全|网络|攻防|核心|技术|红蓝|专业|团队|个人|高校|学校|校园|比赛|竞赛|官方|平台|成员|队友)((?:(?![的和与及或在是了为把被对从将向于某])[\u4e00-\u9fff]){2,4})[ \t]*战队)/g,
+    replacement: '[战队]',
+  },
+  labeledName: {
+    label: '显式姓名标签',
+    name: '内置-显式姓名标签',
+    regex: /(?:姓名|真实姓名)\s*[:：]\s*[\u4e00-\u9fa5·]{2,6}/g,
+    replacement: '[候选人姓名]',
+  },
+}
+
+// 从带标签的原文提取本次文档的临时词，覆盖标题、技能标签等位置的同名裸词。
+export function contextRules(text: string): RedactionRule[] {
+  const entries = new Map<string, RedactionRule>()
+  for (const type of ['supervisor', 'projectId', 'teamName'] as const) {
+    const { regex, label, replacement } = BUILTIN_PATTERNS[type]
+    for (const hit of text.matchAll(regex)) {
+      const pattern = hit.slice(1).find(Boolean)?.trim()
+      if (!pattern || replacement.includes(pattern)) continue
+      entries.set(pattern, {
+        id: -entries.size - 1, name: label, pattern, replacement, match_type: 'exact', enabled: true,
+      })
+    }
+  }
+  return [...entries.values()]
 }
 
 function escapeRegExp(literal: string): string {
@@ -171,13 +236,30 @@ function profilePiiFields(profile: UserProfile) {
     .sort((a, b) => b.literal.length - a.literal.length)
 }
 
-function residualPiiTypes(text: string, fields: ReturnType<typeof profilePiiFields>) {
+function residualPiiTypes(
+  text: string,
+  fields: ReturnType<typeof profilePiiFields>,
+  customRules: RedactionRule[] = []
+) {
   const labels = new Set<string>()
   for (const { label, literal } of fields) {
     if (text.includes(literal)) labels.add(label)
   }
   for (const { label, regex } of Object.values(BUILTIN_PATTERNS)) {
     if (new RegExp(regex.source).test(text)) labels.add(label)
+  }
+  for (const rule of customRules) {
+    if (!rule.enabled || !rule.pattern.trim()) continue
+    try {
+      const regex =
+        rule.match_type === 'exact'
+          ? new RegExp(escapeRegExp(rule.pattern))
+          : new RegExp(rule.pattern)
+      if (regex.test(rule.replacement)) continue
+      if (regex.test(text)) labels.add(`自定义-${rule.name}`)
+    } catch {
+      continue
+    }
   }
   return [...labels]
 }
@@ -318,6 +400,7 @@ export class CustomDictRule implements RedactionRuleStrategy {
 /** 纯浏览器本地三阶段脱敏管道（聚合策略链，工厂方法 buildDefault 装配）。 */
 export class LocalRedactionPipeline {
   private readonly strategies: RedactionRuleStrategy[] = []
+  private readonly auditCustomRules: RedactionRule[] = []
 
   registerStrategy(strategy: RedactionRuleStrategy): this {
     this.strategies.push(strategy)
@@ -332,7 +415,13 @@ export class LocalRedactionPipeline {
       ['phone', options.enableBuiltinPhone],
       ['email', options.enableBuiltinEmail],
       ['idCard', options.enableBuiltinIdCard],
+      ['studentId', options.enableBuiltinIdCard],
+      ['supervisor', options.enableProfilePii],
+      ['projectId', options.enableProfilePii],
+      ['teamName', options.enableProfilePii],
+      ['labeledName', options.enableProfilePii],
       ['url', options.enableBuiltinUrl],
+      ['bareUrl', options.enableBuiltinUrl],
     ]
     for (const [type, enabled] of builtinSwitches) {
       pipeline.registerStrategy(new BuiltinRegexRule(type, enabled))
@@ -344,12 +433,16 @@ export class LocalRedactionPipeline {
     })
     for (const rule of sortedCustom) {
       pipeline.registerStrategy(new CustomDictRule(rule))
+      pipeline.auditCustomRules.push(rule)
     }
     return pipeline
   }
 
   execute(resume: ResumeDetail, promptPresetId?: string): RedactionResult {
-    const originalMarkdown = renderResumeToMarkdown(resume)
+    return this.executeText(renderResumeToMarkdown(resume), resume.profile, promptPresetId)
+  }
+
+  executeText(originalMarkdown: string, profile: UserProfile, promptPresetId?: string): RedactionResult {
     const candidates: RawMatch[] = []
     for (const strategy of this.strategies) {
       if (strategy.enabled) {
@@ -365,7 +458,11 @@ export class LocalRedactionPipeline {
     const redactedMarkdown = redactedSegments.map((s) => s.text).join('')
     const preset = AI_PROMPT_PRESETS.find((p) => p.id === promptPresetId)
     const exportPayload = `${preset?.prefix || ''}${redactedMarkdown}`
-    const residualTypes = residualPiiTypes(exportPayload, profilePiiFields(resume.profile))
+    const residualTypes = residualPiiTypes(
+      exportPayload,
+      profilePiiFields(profile),
+      this.auditCustomRules
+    )
 
     return {
       originalMarkdown,
@@ -414,8 +511,12 @@ function buildDiffSegments(originalMarkdown: string, accepted: RawMatch[]) {
   return { originalSegments, redactedSegments, matches }
 }
 
-export function auditUnredactedPii(text: string, profile?: UserProfile): boolean {
-  return residualPiiTypes(text, profile ? profilePiiFields(profile) : []).length > 0
+export function auditUnredactedPii(
+  text: string,
+  profile?: UserProfile,
+  customRules: RedactionRule[] = []
+): boolean {
+  return residualPiiTypes(text, profile ? profilePiiFields(profile) : [], customRules).length > 0
 }
 
 /**

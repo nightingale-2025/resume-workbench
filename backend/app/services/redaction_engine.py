@@ -10,6 +10,7 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from app.core.pii import BUILTIN_REGEX_SPECS
 from app.schemas.dto import (
     CATEGORY_DISPLAY_NAMES,
     CustomRedactionRuleDTO,
@@ -35,25 +36,6 @@ AI_PROMPT_PRESETS: dict[str, str] = {
     "concise_one_page": (
         "你是一位简历排版与表达精简专家。以下脱敏简历略超出 A4 单页篇幅，请在保留核心量化数据"
         "的前提下，指出可压缩或合并的冗余表述，帮助将整体篇幅控制在标准一页内：\n\n"
-    ),
-}
-
-BUILTIN_REGEX_SPECS: dict[str, tuple[str, str, str]] = {
-    "phone": ("内置-手机号", r"(?<!\d)(?:\+?86[- ]?)?1[3-9]\d{9}(?!\d)", "[手机号]"),
-    "email": (
-        "内置-电子邮箱",
-        r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-        "[电子邮箱]",
-    ),
-    "id_card": (
-        "内置-身份证号",
-        r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)",
-        "[身份证号]",
-    ),
-    "url": (
-        "内置-个人链接",
-        r"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+(?<![.,;:!?)])",
-        "[个人链接]",
     ),
 }
 
@@ -138,6 +120,17 @@ class BuiltinRegexRule(RedactionRuleStrategy):
 
     def scan(self, text: str) -> list[RawSpanMatch]:
         """执行内置正则表达式全局扫描。"""
+        hits = list(self._compiled.finditer(text))
+        # 带标签的教师、项目、战队名还可能以裸词出现在同份文档的其他位置。
+        aliases = {
+            value.strip()
+            for hit in hits
+            for value in hit.groups()
+            if value and value.strip() not in self._placeholder
+        }
+        if aliases:
+            repeated = "|".join(re.escape(v) for v in sorted(aliases, key=len, reverse=True))
+            hits.extend(re.finditer(repeated, text))
         return [
             RawSpanMatch(
                 rule_name=self.rule_name,
@@ -147,7 +140,7 @@ class BuiltinRegexRule(RedactionRuleStrategy):
                 end=hit.end(),
                 priority=self.priority,
             )
-            for hit in self._compiled.finditer(text)
+            for hit in hits
         ]
 
 
@@ -258,7 +251,7 @@ class LocalRedactionPipeline:
         """工厂方法：组装默认三阶段脱敏策略链（显式 PII → 内置正则 → 自定义词典）。"""
         pipeline = cls()
         pipeline.register_strategy(ProfilePiiRule(profile=profile))
-        for regex_type in ("phone", "email", "id_card", "url"):
+        for regex_type in BUILTIN_REGEX_SPECS:
             pipeline.register_strategy(BuiltinRegexRule(regex_type=regex_type))
         for rule in custom_rules or []:
             pipeline.register_strategy(CustomDictRule(rule=rule))

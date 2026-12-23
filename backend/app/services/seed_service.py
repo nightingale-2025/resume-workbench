@@ -12,7 +12,9 @@ from app.schemas.dto import (
     ResumeItemsSavePayload,
     ResumeItemUpsert,
 )
+from app.schemas.job_dto import JobFilterPresetCreate
 from app.services.experience_service import ExperienceService
+from app.services.job_service import JobService
 from app.services.profile_service import ProfileService
 from app.services.redaction_rule_service import RedactionRuleService
 from app.services.resume_service import ResumeService
@@ -39,6 +41,7 @@ class SeedService:
         ids = self._seed_experiences(exp_svc)
         self._seed_resumes(res_svc, ids)
         self._seed_redaction_rules()
+        self._seed_default_job_preset()
         return {"experiences": 6, "resumes": 2}
 
     def _seed_profile(self) -> None:
@@ -209,4 +212,23 @@ class SeedService:
                     match_type="regex",
                 ),
             ]
+        )
+
+    def _seed_default_job_preset(self) -> None:
+        job_svc = JobService(self._db)
+        if job_svc.list_presets():
+            return
+        job_svc.create_preset(
+            JobFilterPresetCreate(
+                name="网安与后端校招/实习精选",
+                keywords=["Python"],
+                bonus_keywords=["FastAPI", "隐私脱敏", "Web安全", "Docker", "MCP", "Vue 3"],
+                exclude_keywords=["外包", "驻场", "三班倒", "销售"],
+                cities=["广州", "深圳", "杭州"],
+                min_salary_k=5,
+                max_work_years=1,
+                education_levels=["本科"],
+                job_types=["校招", "实习"],
+                is_default=True,
+            )
         )

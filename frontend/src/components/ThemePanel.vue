@@ -127,11 +127,5 @@ const emit = defineEmits<{
       </div>
     </div>
 
-    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1">
-      <div class="font-semibold text-slate-800">交互使用提示</div>
-      <p>1. 直接将左侧经历卡片拖入中间 A4 画布；</p>
-      <p>2. 画布内可拖拽调整同板块经历排序，悬浮可局部覆写本岗位描述；</p>
-      <p>3. 点击顶部“本地脱敏给 AI”可纯本地完成隐私脱敏与差异对比。</p>
-    </div>
   </aside>
 </template>

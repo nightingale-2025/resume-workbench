@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.core.database import create_db_engine, create_session_factory, init_db
 from app.core.exceptions import DuplicateItemError, EntityNotFoundError, ValidationDomainError
 from app.routers.api import router as api_router
+from app.routers.job_api import job_router
 
 ALLOWED_CORS_ORIGINS = [
     "http://127.0.0.1:5173",
@@ -19,7 +20,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI(
         title="Resume Workbench API",
         description="面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台后端服务",
-        version="1.1.0",
+        version="1.2.0",
     )
 
     app.add_middleware(
@@ -57,6 +58,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         )
 
     app.include_router(api_router)
+    app.include_router(job_router)
     return app
 
 

@@ -27,7 +27,7 @@ def api_client(tmp_path: Path) -> Generator[TestClient, None, None]:
 
 def test_it01_health_openapi_and_profile_endpoints(api_client: TestClient) -> None:
     """IT-01：健康检查、Swagger 文档接口及个人基础信息读写与校验集成测试。"""
-    assert api_client.get("/api/health").json() == {"status": "ok", "version": "1.1.0"}
+    assert api_client.get("/api/health").json() == {"status": "ok", "version": "1.2.0"}
     assert api_client.get("/docs").status_code == 200
     assert "/api/resumes/{resume_id}/items" in api_client.get("/openapi.json").json()["paths"]
 
@@ -328,10 +328,11 @@ def test_it07_seed_demo_idempotency_and_backup_export(api_client: TestClient) ->
     backup = api_client.get("/api/backup/export")
     assert backup.status_code == 200
     payload = backup.json()
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "1.2"
     assert len(payload["experiences"]) == 6
     assert len(payload["resumes"]) == 2
     assert len(payload["redaction_rules"]) == 2
+    assert len(payload["job_filter_presets"]) == 1
 
 
 def test_it08_avatar_upload_and_backup_import_restore_roundtrip(api_client: TestClient) -> None:
@@ -374,7 +375,14 @@ def test_it08_avatar_upload_and_backup_import_restore_roundtrip(api_client: Test
 
     restored = api_client.post("/api/backup/import", json=exported)
     assert restored.status_code == 200
-    assert restored.json() == {"experiences": 6, "resumes": 2, "redaction_rules": 2}
+    assert restored.json() == {
+        "experiences": 6,
+        "resumes": 2,
+        "redaction_rules": 2,
+        "job_filter_presets": 1,
+        "job_postings": 0,
+        "gap_analyses": 0,
+    }
     assert api_client.get("/api/profile").json()["avatar_data_url"] == tiny_png
     restored_resumes = api_client.get("/api/resumes").json()
     assert len(restored_resumes) == 2
@@ -401,7 +409,15 @@ def test_incomplete_backup_is_rejected_before_replacing_data(api_client: TestCli
     assert api_client.post("/api/backup/import", json=duplicate_link).status_code == 422
     assert api_client.get("/api/backup/export").json() == before
 
-    empty = {**before, "experiences": [], "resumes": [], "redaction_rules": []}
+    empty = {
+        **before,
+        "experiences": [],
+        "resumes": [],
+        "redaction_rules": [],
+        "job_filter_presets": [],
+        "job_postings": [],
+        "gap_analyses": [],
+    }
     assert api_client.post("/api/backup/import", json=empty).status_code == 200
     assert api_client.get("/api/backup/export").json() == empty
 
@@ -491,3 +507,119 @@ def test_it09_cors_whitelist_security_and_boundary_guards(api_client: TestClient
     assert sqli.status_code == 200
     assert sqli.json() == []
     assert len(api_client.get("/api/experiences").json()) == 6
+
+
+def test_it10_job_radar_filter_double_gate_gap_analysis_and_readiness(
+    api_client: TestClient,
+) -> None:
+    """IT-10（v1.2.0 全链路）：适配器 -> 离线筛选 -> 趋势 -> 双门禁脱敏诊断 -> 画像与备份。"""
+    api_client.post("/api/seed-demo")
+
+    # 1. 探测适配器与预设
+    adapters = api_client.get("/api/jobs/adapters")
+    assert adapters.status_code == 200
+    adapter_ids = {a["id"] for a in adapters.json()}
+    assert {"mcp_jobs", "offline_demo", "manual_ingest"}.issubset(adapter_ids)
+
+    presets = api_client.get("/api/job-presets").json()
+    assert len(presets) == 1
+    preset_id = presets[0]["id"]
+
+    # 2. 按默认预设采集离线演示源（应过滤掉外包与 5 年以上噪声岗）
+    collect = api_client.post(
+        "/api/jobs/collect",
+        json={"adapter": "offline_demo", "preset_id": preset_id},
+    )
+    assert collect.status_code == 200
+    c_data = collect.json()
+    assert c_data["passed_count"] >= 4
+    assert c_data["filtered_out_count"] >= 3
+    target_job_id = c_data["pushed_jobs"][0]["id"]
+
+    # 3. 方向趋势看板
+    trends = api_client.get("/api/jobs/trends")
+    assert trends.status_code == 200
+    assert trends.json()["total_jobs"] >= 4
+    assert trends.json()["invalidation_conditions"]
+
+    # 4. 后端第二道 PII 门禁拦截：传入未脱敏明文简历必须返回 422
+    resumes = api_client.get("/api/resumes").json()
+    backend_resume = next(r for r in resumes if r["job_category"] == "后端开发")
+    blocked = api_client.post(
+        f"/api/jobs/{target_job_id}/gap-analysis",
+        json={
+            "resume_id": backend_resume["id"],
+            "redacted_resume_markdown": "# 林清风\n13800138000\nlinqf@jnu.edu.cn\nPython FastAPI",
+            "use_llm": False,
+        },
+    )
+    assert blocked.status_code == 422
+
+    # 5. 先经本地脱敏管道再发起差距诊断 -> 201 且检测出母库漏选/真缺口
+    resume_dto = ResumeRenderDTO(**api_client.get(f"/api/resumes/{backend_resume['id']}").json())
+    rules = [CustomRedactionRuleDTO(**r) for r in api_client.get("/api/redaction-rules").json()]
+    redacted = LocalRedactionPipeline.build_default(resume_dto.profile, rules).execute(resume_dto)
+    assert redacted.has_unredacted_pii() is False
+
+    gap = api_client.post(
+        f"/api/jobs/{target_job_id}/gap-analysis",
+        json={
+            "resume_id": backend_resume["id"],
+            "redacted_resume_markdown": redacted.redacted_markdown,
+            "use_llm": False,
+        },
+    )
+    assert gap.status_code == 201
+    gap_data = gap.json()
+    assert gap_data["mode"] == "local_rules"
+    assert "林清风" not in gap_data["redacted_prompt_fallback"]
+
+    # 6. 客观画像评估（4 项可核对指标 + 局限性说明）
+    readiness = api_client.get(
+        "/api/profile/readiness", params={"resume_id": backend_resume["id"]}
+    )
+    assert readiness.status_code == 200
+    assert len(readiness.json()["metrics"]) == 4
+    assert len(readiness.json()["limitations"]) >= 3
+
+    # 7. v1.2 整库备份导出与原子恢复往返验证（含岗位、预设与差距报告）
+    snap = api_client.get("/api/backup/export").json()
+    assert len(snap["job_postings"]) >= 4
+    assert len(snap["gap_analyses"]) == 1
+    restore = api_client.post("/api/backup/import", json=snap)
+    assert restore.status_code == 200
+    assert restore.json()["job_postings"] == len(snap["job_postings"])
+    assert restore.json()["gap_analyses"] == 1
+
+    # 8. 补充覆盖筛选预设 CRUD、手动粘贴导入、岗位状态更新与历史诊断查询路由
+    created_preset = api_client.post(
+        "/api/job-presets",
+        json={"name": "临时测试预设", "keywords": ["Python"], "exclude_keywords": ["销售"]},
+    )
+    assert created_preset.status_code == 201
+    new_pid = created_preset.json()["id"]
+    assert (
+        api_client.put(
+            f"/api/job-presets/{new_pid}",
+            json={"name": "临时测试预设", "keywords": ["Python", "FastAPI"]},
+        ).status_code
+        == 200
+    )
+    assert api_client.delete(f"/api/job-presets/{new_pid}").status_code == 204
+
+    ing = api_client.post(
+        "/api/jobs/ingest",
+        json={
+            "raw_text": "岗位：Python后端校招\n公司：星云\n城市：广州\n熟悉 Python 与 FastAPI。",
+            "apply_filter": False,
+        },
+    )
+    assert ing.status_code == 200
+    ing_id = ing.json()["pushed_jobs"][0]["id"]
+    assert api_client.get("/api/jobs", params={"q": "星云"}).json()[0]["id"] == ing_id
+    patch_resp = api_client.patch(
+        f"/api/jobs/{ing_id}", json={"status": "shortlisted", "notes": "跟进"}
+    )
+    assert patch_resp.status_code == 200
+    assert api_client.get(f"/api/jobs/{ing_id}/gap-analyses").status_code == 200
+    assert api_client.delete(f"/api/jobs/{ing_id}").status_code == 204
