@@ -1,0 +1,248 @@
+<mxfile host="app.diagrams.net" modified="2026-12-23T17:30:00.000Z" agent="VS Code Draw.io Integration" version="24.7.17">
+  <diagram id="seq-job-radar-gap" name="时序图3-岗位雷达采集与双门禁脱敏AI差距诊断">
+    <mxGraphModel dx="1380" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="865" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- 标题 -->
+        <mxCell id="seq3_title" value="时序图 3：MCP 跨平台岗位采集筛选与双门禁隐私脱敏 AI 差距诊断流程（v1.2.0）" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="250" y="8" width="860" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- 6 条生命线头部 -->
+        <mxCell id="lf3_user" value="求职/升学用户" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fontSize=11;fillColor=#E2E8F0;strokeColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="60" y="48" width="30" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="lf3_vue" value="Vue 工作台&#xa;(Radar / GapPanel)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="180" y="54" width="150" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="lf3_m6" value="M6 LocalRedaction&#xa;(浏览器本地沙箱)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="395" y="54" width="160" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="lf3_be" value="FastAPI 服务层&#xa;(Job / GapService)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="635" y="54" width="165" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="lf3_mcp" value="McpJobsAdapter&#xa;(mcp-jobs stdio)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#E0F2FE;strokeColor=#0284C7;" vertex="1" parent="1">
+          <mxGeometry x="885" y="54" width="165" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="lf3_llm" value="OpenAICompatibleClient&#xa;(Ollama / 云端模型)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#F3E8FF;strokeColor=#7C3AED;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="54" width="180" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- 6 条生命线虚线 -->
+        <mxCell id="ln3_user" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="75" y="120" as="sourcePoint" />
+            <mxPoint x="75" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ln3_vue" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="255" y="98" as="sourcePoint" />
+            <mxPoint x="255" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ln3_m6" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="475" y="98" as="sourcePoint" />
+            <mxPoint x="475" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ln3_be" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="717" y="98" as="sourcePoint" />
+            <mxPoint x="717" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ln3_mcp" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="967" y="98" as="sourcePoint" />
+            <mxPoint x="967" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ln3_llm" style="endArrow=none;dashed=1;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1225" y="98" as="sourcePoint" />
+            <mxPoint x="1225" y="838" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 激活条 -->
+        <mxCell id="act3_vue1" value="" style="rounded=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="249" y="136" width="12" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_be1" value="" style="rounded=0;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="711" y="162" width="12" height="186" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_mcp1" value="" style="rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;" vertex="1" parent="1">
+          <mxGeometry x="961" y="256" width="12" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_vue2" value="" style="rounded=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="249" y="408" width="12" height="404" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_m6" value="" style="rounded=0;fillColor=#D1FAE5;strokeColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="469" y="432" width="12" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_be2" value="" style="rounded=0;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="711" y="504" width="12" height="284" as="geometry" />
+        </mxCell>
+        <mxCell id="act3_llm" value="" style="rounded=0;fillColor=#F3E8FF;strokeColor=#7C3AED;" vertex="1" parent="1">
+          <mxGeometry x="1219" y="654" width="12" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 阶段 A：岗位采集与筛选 ==================== -->
+        <mxCell id="frag_cache" value="alt  [TTL缓存 / 平台冷却治理]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=195;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#0284C7;fontSize=11;fontStyle=1;fontColor=#0369A1;" vertex="1" parent="1">
+          <mxGeometry x="210" y="182" width="810" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="frag_cache_div" style="endArrow=none;dashed=1;html=1;strokeColor=#0284C7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="210" y="238" as="sourcePoint" />
+            <mxPoint x="1020" y="238" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lbl_hit" value="[命中热缓存或冷却降级]" style="text;html=1;fontSize=10;fontColor=#047857;align=left;" vertex="1" parent="1">
+          <mxGeometry x="218" y="206" width="160" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_miss" value="[缓存未命中 -> 实时 MCP 拉取]" style="text;html=1;fontSize=10;fontColor=#0369A1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="218" y="242" width="190" height="16" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3_m1" value="1. 多选关键词点击“拉取岗位”" style="endArrow=block;endFill=1;html=1;strokeColor=#1E293B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="75" y="140" as="sourcePoint" />
+            <mxPoint x="249" y="140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m2" value="2. POST /api/jobs/collect (keywords, match_any_keyword, preset_id)" style="endArrow=block;endFill=1;html=1;strokeColor=#B45309;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="261" y="164" as="sourcePoint" />
+            <mxPoint x="711" y="164" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m3" value="3a. 返回 cached/stale 岗位与平台诊断" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="711" y="224" as="sourcePoint" />
+            <mxPoint x="261" y="224" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m4" value="3b. mcp_search_jobs(stdio)" style="endArrow=block;endFill=1;html=1;strokeColor=#0284C7;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="723" y="264" as="sourcePoint" />
+            <mxPoint x="961" y="264" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m5" value="4. 返回候选岗位（含局部成功诊断）" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="961" y="294" as="sourcePoint" />
+            <mxPoint x="723" y="294" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m6" value="5. 清洗/脱敏JD邮箱/预设硬过滤入库 -> 返回审计回执" style="endArrow=open;dashed=1;html=1;strokeColor=#B45309;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="711" y="332" as="sourcePoint" />
+            <mxPoint x="261" y="332" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m7" value="6. 展示已入库岗位列表与淘汰原因" style="endArrow=open;dashed=1;html=1;strokeColor=#1D4ED8;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="249" y="362" as="sourcePoint" />
+            <mxPoint x="75" y="362" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== 阶段 B：双门禁脱敏 AI 差距诊断 ==================== -->
+        <mxCell id="s3_m8" value="7. 选中目标岗位点击“AI 分析差距”" style="endArrow=block;endFill=1;html=1;strokeColor=#1E293B;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="75" y="410" as="sourcePoint" />
+            <mxPoint x="249" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m9" value="8. 第一门禁：本地三阶段脱敏 + 残留审计" style="endArrow=block;endFill=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="261" y="438" as="sourcePoint" />
+            <mxPoint x="469" y="438" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m10" value="9. 返回零 PII 脱敏简历 Markdown" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="469" y="470" as="sourcePoint" />
+            <mxPoint x="261" y="470" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m11" value="10. POST /api/jobs/{id}/gap-analysis（仅脱敏文本 + Header X-LLM-API-Key）" style="endArrow=block;endFill=1;html=1;strokeColor=#B45309;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="261" y="506" as="sourcePoint" />
+            <mxPoint x="711" y="506" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- alt 外框：后端第二道 PII 复核门禁 -->
+        <mxCell id="frag_pii" value="alt  [后端第二门禁：core/pii.py 二次 PII 复核]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=285;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#DC2626;fontSize=11;fontStyle=1;fontColor=#B91C1C;" vertex="1" parent="1">
+          <mxGeometry x="210" y="528" width="1100" height="296" as="geometry" />
+        </mxCell>
+        <mxCell id="frag_pii_div" style="endArrow=none;dashed=1;html=1;strokeColor=#DC2626;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="210" y="592" as="sourcePoint" />
+            <mxPoint x="1310" y="592" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lbl_pii_fail" value="[检出明文 PII 残留 -> 直接拒发]" style="text;html=1;fontSize=10;fontColor=#B91C1C;align=left;" vertex="1" parent="1">
+          <mxGeometry x="218" y="552" width="210" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_pii_ok" value="[零 PII 校验通过]" style="text;html=1;fontSize=10;fontColor=#047857;align=left;" vertex="1" parent="1">
+          <mxGeometry x="218" y="596" width="140" height="16" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3_m12" value="11a. HTTP 422 拦截（绝不调用外部模型）" style="endArrow=open;dashed=1;html=1;strokeColor=#DC2626;fontSize=10;fontColor=#B91C1C;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="711" y="576" as="sourcePoint" />
+            <mxPoint x="261" y="576" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- alt 内框：LLM 增强 vs 本地规则优雅降级 -->
+        <mxCell id="frag_llm" value="alt  [大模型增强 / 本地规则优雅降级]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=235;height=20;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=6;fillColor=none;strokeColor=#7C3AED;fontSize=10;fontStyle=1;fontColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="660" y="616" width="625" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="frag_llm_div" style="endArrow=none;dashed=1;html=1;strokeColor=#7C3AED;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="660" y="704" as="sourcePoint" />
+            <mxPoint x="1285" y="704" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lbl_llm_on" value="[已配置 Endpoint / Key]" style="text;html=1;fontSize=10;fontColor=#6D28D9;align=left;" vertex="1" parent="1">
+          <mxGeometry x="668" y="638" width="160" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_llm_off" value="[无 Key 或超时 -> 自动降级 local_rules 本地规则引擎，产出零 PII 回退 Prompt]" style="text;html=1;fontSize=10;fontColor=#475569;align=left;" vertex="1" parent="1">
+          <mxGeometry x="668" y="716" width="520" height="18" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3_m13" value="11b. 发送零 PII 脱敏稿 + 透传 Key (不落库)" style="endArrow=block;endFill=1;html=1;strokeColor=#7C3AED;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="723" y="660" as="sourcePoint" />
+            <mxPoint x="1219" y="660" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m14" value="12. 返回结构化三层缺口与 P0/P1 周计划" style="endArrow=open;dashed=1;html=1;strokeColor=#7C3AED;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1219" y="690" as="sourcePoint" />
+            <mxPoint x="723" y="690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m15" value="13. 持久化 gap_analyses (零Key) -> 返回 HTTP 201 GapAnalysisOut" style="endArrow=open;dashed=1;html=1;strokeColor=#047857;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="711" y="778" as="sourcePoint" />
+            <mxPoint x="261" y="778" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3_m16" value="14. 渲染匹配/漏选/覆写建议/P0-P1计划（一键联动简历）" style="endArrow=open;dashed=1;html=1;strokeColor=#1D4ED8;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="249" y="806" as="sourcePoint" />
+            <mxPoint x="75" y="806" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

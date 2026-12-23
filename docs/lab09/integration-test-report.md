@@ -11,7 +11,7 @@
 本项目采用**“自底向上 + 三明治式”渐增集成策略**，避免爆炸式一次性集成难以定位缺陷的问题：
 1. **底层渐增验证**：先对 ORM 模型（`entities.py`）、Pydantic 校验契约（`dto.py`）和各独立领域服务（M1/M2/M3/M6-S）完成单元测试；
 2. **中间层与外观层集成**：将 `BackupService`、`SeedService` 与 FastAPI `routers/api.py` 集成，利用独立临时文件 SQLite 验证跨模块事务与外键级联；
-3. **端到端联动**：将前后端 API 契约与本地脱敏引擎联调，并通过 GitHub Actions CI 区分**冒烟测试（BVT：`test_it01`）**与**全量回归测试（32 条后端 + 5 条前端）**。
+3. **端到端联动**：将前后端 API 契约与本地脱敏引擎联调，并通过 GitHub Actions CI 区分**冒烟测试（BVT：`test_it01`）**与**全量回归测试（62 条后端 + 17 条前端）**。
 
 | 测试角色 | 本项目对应实现 | 职责说明 |
 | :--- | :--- | :--- |
@@ -20,11 +20,11 @@
 
 ---
 
-## 2. 接口集成测试用例清单（13 条后端集成用例，全部 PASS）
+## 2. 接口集成测试用例清单（v1.2.0：14 条后端集成用例，全部 PASS）
 
 | 用例编号 | 测试函数 | 覆盖接口与跨模块交互链路 | 验证要点 | 结果 |
 | :--- | :--- | :--- | :--- | :---: |
-| **IT-01** | `test_it01_health_openapi_and_profile_endpoints` | `GET /api/health` (`1.1.0`)、`/docs`、`/openapi.json`、`GET/PUT /api/profile` | 健康检查与 Swagger 正常；合法资料持久化；非法手机号映射 HTTP 422 | PASS |
+| **IT-01** | `test_it01_health_openapi_and_profile_endpoints` | `GET /api/health` (`1.2.0`)、`/docs`、`/openapi.json`、`GET/PUT /api/profile` | 健康检查与 Swagger 正常（32 路径 / 43 操作）；合法资料持久化；非法手机号映射 HTTP 422 | PASS |
 | **IT-02** | `test_it02_experience_crud_filter_and_cascade_delete_flow` | `POST/GET/DELETE /api/experiences` ↔ `GET /references` ↔ `PUT /items` | 种类筛选、日期倒序、引用计数与 `ON DELETE CASCADE` 自动清理 | PASS |
 | **IT-03** | `test_it03_multi_role_resume_clone_atomic_save_and_override_reset` | `POST /resumes`、`PUT /items`、`POST /duplicate`、`DELETE /override`、`DELETE /resumes` | 重复关联 400、克隆隔离、覆写一键重置恢复母库、删简历不删母库 | PASS |
 | **IT-04** | `test_it04_resume_theme_config_persistence_and_blank_title_guard` | `PUT /api/resumes/{id}` ↔ `GET /api/resumes/{id}`（**Issue #1**） | 主题配置持久化返回；纯空白标题更新返回 HTTP 422 | PASS |
@@ -34,6 +34,7 @@
 | **IT-08** | `test_it08_avatar_upload_and_backup_import_restore_roundtrip` | `PUT /profile`（证件照校验）+ `POST /backup/import` 原子恢复 | 拒绝非法图片协议；导出→修改→恢复后证件照与数据完整还原 | PASS |
 | **IT-08b~e** | 4 条备份完整性与 v1.0 兼容回归用例（含参数化 `[items\|v1-sections]`） | `POST /api/backup/import` ↔ `BackupBundle` | 拦截不完整备份不破坏原库；v1.0 旧快照字段级覆写/继承保留；保留部分 `section_order` 外的条目 | PASS |
 | **IT-09** | `test_it09_cors_whitelist_security_and_boundary_guards` | CORS 中间件 + 经历/规则边界校验 + ORM 参数化查询 | 放行本地源拒绝恶意源；拦截 101 字符标题、非法月份 `2026-13`、空规则包 `[]`；SQL 注入串安全无害 | PASS |
+| **IT-10** | `test_it10_job_radar_filter_gap_analysis_and_readiness_flow` (v1.2) | `POST /job-presets`、`POST /jobs/collect`、`POST /jobs/{id}/gap-analysis`、`GET /profile/readiness`、`GET /backup/export` | 端到端验证预设淘汰过滤、后端 422 明文 PII 拦截、脱敏后三层缺口诊断（`201 Created`）、客观画像更新与 v1.2 整库导出零密钥 | PASS |
 
 ---
 
@@ -49,6 +50,9 @@
 | **[Issue #2](https://github.com/nightingale-2025/resume-workbench/issues/2)** | M6-S 规则接口 | 2 级（严重） | P2（高） | 脱敏规则接口允许纯空白 `pattern` 且批量导入未去重 | 校验非空并按 `(pattern, match_type)` 幂等去重；`Fixes #2` 自动 `CLOSED`（`02e62ed`） |
 | **v1.1-Bug#3** | 前端部署 | 2 级（严重） | P1（立即） | Windows 下 Vite 默认绑定 IPv6 `::1` 致 `127.0.0.1:5173` 拒绝连接 | `vite.config.ts` 显式绑定 `host: '127.0.0.1'`；`FIXED→VERIFIED→CLOSED`（`041cea6`） |
 | **v1.1-Sec#4** | 后端安全配置 | 2 级（严重） | P1（立即） | `main.py` 同时开启 `allow_origins=["*"]` 与 `allow_credentials=True` | 收敛为本地白名单并由 `IT-09` 回归锁定；`FIXED→VERIFIED→CLOSED` |
+| **v1.2-Bug#5** | M7 MCP 会话 | 2 级（严重） | P1（立即） | BOSS 直聘登录完成后 `sessionEvidence === 'credential_present'` 仍被误判为未登录；51job 公开页未自动唤醒托管 Chrome | 补齐 `credential_present` 登录态判定、官方 Chrome 优先查找及 51job 自动唤醒，修复登录关闭锁死；`FIXED→VERIFIED→CLOSED` |
+| **v1.2-Bug#6** | M6/M8 PII 规则 | 2 级（严重） | P1（立即） | `team_name` 贪婪中文正则误吞 9 字长句；`project_id` 误伤 `错误编号 404`；拉取 JD 时未自动脱敏招聘方邮箱 | 收敛 `core/pii.py` 与 `redactionEngine.ts` 精确前瞻/后顾边界并补齐 JD 邮箱清洗与多组双端回归单测；`FIXED→VERIFIED→CLOSED` |
+| **v1.2-UI#7** | M4 7 视图工作台 | 3 级（一般） | P2（高） | `#/analysis` 下拉框换行、`#/radar` 筛选框裁切、`#/archive` 悬空破折号及 150% DPI 视口 `#/editor` 竖排堆叠 | 修复 CSS/模板条件并对齐 900px 三栏断点，实机浏览器全 7 视图验证 0 报错通过；`FIXED→VERIFIED→CLOSED` |
 
 ---
 
@@ -71,12 +75,12 @@
 
 | 性能测试项 | 测试工况 | SRS 4.2 目标值 | 实测结果 | 达标判定 |
 | :--- | :--- | :---: | :---: | :---: |
-| **写入接口延迟** | `POST /api/experiences` 连续 200 次 | P95 ≤ `200 ms` | P50 = `25.35 ms`，**P95 = `29.03 ms`** | 达标（6.9× 裕量） |
-| **复杂检索查询延迟** | 200 条经历库执行 `GET /api/experiences?q=FastAPI`（40 次） | P95 ≤ `200 ms` | P50 = `49.90 ms`，**P95 = `55.20 ms`** | 达标（3.6× 裕量） |
-| **峰值整库导出耗时** | 200 经历 / 20 简历 / 100 规则 `GET /api/backup/export` | ≤ `1,000 ms` | **`422.18 ms`** | 达标 |
-| **峰值原子恢复耗时** | 200 经历 / 20 简历 / 100 规则 `POST /api/backup/import` | ≤ `1,000 ms` | **`676.82 ms`** | 达标 |
-| **5,000 字前端本地脱敏** | 5,000+ 字简历 + 全套内置/自定义规则（Vitest） | ≤ `50 ms` | **< `13 ms`**（5 条单测总耗时仅 13 ms） | 达标 |
-| **服务端堆内存占用** | 峰值压测全过程 `tracemalloc` 采样 | ≤ `400 MB` | 峰值仅 **`8.39 MB`**（常态 `3.46 MB`） | 达标 |
+| **写入接口延迟** | `POST /api/experiences` 连续 200 次 | P95 ≤ `200 ms` | **P95 = `23.35 ms`** | 达标（8.5× 裕量） |
+| **复杂检索查询延迟** | 200 条经历库执行 `GET /api/experiences?q=FastAPI`（40 次） | P95 ≤ `200 ms` | **P95 = `45.08 ms`** | 达标（4.4× 裕量） |
+| **峰值整库导出耗时** | 200 经历 / 20 简历 / 100 规则 `GET /api/backup/export` | ≤ `1,000 ms` | **`289.83 ms`** | 达标 |
+| **峰值原子恢复耗时** | 200 经历 / 20 简历 / 100 规则 `POST /api/backup/import` | ≤ `1,000 ms` | **`531.65 ms`** | 达标 |
+| **5,000 字前端本地脱敏** | 5,000+ 字简历 + 10 类内置/自定义规则（Vitest） | ≤ `50 ms` | **< `20 ms`**（17 条前端单测全量秒过） | 达标 |
+| **服务端堆内存占用** | 峰值压测全过程 `tracemalloc` 采样 | ≤ `400 MB` | 峰值仅 **`8.83 MB`** | 达标 |
 
 > **并发瓶颈分析（诚实工程复盘）**：在 20 线程并发压测 `GET /api/resumes`（40 次请求，每线程独立新建 `TestClient` 门户）中，测得吞吐量为 `9.9 req/s`（含每次重建 ASGI lifespan 门户开销与 SQLite 文件锁序列化）。对于单用户本地工作台完全满足流畅交互需求；若未来面向多用户部署，可按 SRS 4.3.4 经 SQLAlchemy 无缝切换至 PostgreSQL / MySQL 消除文件锁瓶颈。
 

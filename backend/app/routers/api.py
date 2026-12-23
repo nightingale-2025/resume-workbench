@@ -61,7 +61,7 @@ class ResumeDuplicatePayload(BaseModel):
 @router.get("/health")
 def health_check() -> dict[str, str]:
     """API-01：服务健康检查接口。"""
-    return {"status": "ok", "version": "1.1.0"}
+    return {"status": "ok", "version": "1.2.0"}
 
 
 @router.get("/profile", response_model=ProfileDTO)

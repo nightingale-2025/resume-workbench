@@ -55,16 +55,35 @@ def test_backup_export_and_atomic_roundtrip(db_session: Session) -> None:
 
     backup_svc = BackupService(db_session)
     exported = backup_svc.export_bundle()
-    assert exported["schema_version"] == "1.0"
+    assert exported["schema_version"] == "1.2"
     assert len(exported["experiences"]) == 1
     assert len(exported["resumes"]) == 1
 
     stats = backup_svc.import_bundle(BackupBundle.model_validate(exported))
-    assert stats == {"experiences": 1, "resumes": 1, "redaction_rules": 1}
+    assert stats == {
+        "experiences": 1,
+        "resumes": 1,
+        "redaction_rules": 1,
+        "job_filter_presets": 0,
+        "job_postings": 0,
+        "gap_analyses": 0,
+    }
     restored = res_svc.build_render_dto(res_svc.list_resumes()[0]["id"])
     item = restored.sections[ExperienceCategory.PROJECT][0]
     assert item.display_title == "定向覆写标题"
     assert item.display_content_md == "- 母库正文"
+
+    # 验证旧版 v1.0 快照（不含岗位与缺口新字段）依然可以向后兼容无损恢复
+    legacy_v1 = {
+        "schema_version": "1.0",
+        "profile": exported["profile"],
+        "experiences": exported["experiences"],
+        "resumes": exported["resumes"],
+        "redaction_rules": exported["redaction_rules"],
+    }
+    legacy_stats = backup_svc.import_bundle(BackupBundle.model_validate(legacy_v1))
+    assert legacy_stats["experiences"] == 1
+    assert legacy_stats["resumes"] == 1
 
 
 def test_backup_bundle_rejects_invalid_snapshots_and_version(db_session: Session) -> None:

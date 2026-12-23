@@ -1,9 +1,9 @@
 # 实验 4：系统概要设计说明书
 
 **项目名称**：面向多岗位定制与本地隐私脱敏的可交互式个人简历工作台（Resume Workbench）  
-**文档版本**：v1.1（对齐 v1.1.0 实现代码与第 8 讲软件设计标准）  
-**编写日期**：2026-10-27（2026-12-08 同步修订）  
-**前置基线**：[实验 2 SRS v1.1](../lab02/SRS.md)、[实验 3 UML 用例规约](../lab03/use-case-descriptions.md)
+**文档版本**：v1.2（对齐 v1.2.0 实现代码与第 8 讲软件设计标准）  
+**编写日期**：2026-10-27（2026-12-23 同步修订）  
+**前置基线**：[实验 2 SRS v1.2](../lab02/SRS.md)、[实验 3 UML 用例规约](../lab03/use-case-descriptions.md)
 
 ---
 
@@ -26,18 +26,20 @@
 
 ## 2. 核心模块划分与高内聚低耦合设计
 
-系统按业务边界划分为 **6 大核心功能模块**（脱敏模块拆分为前端脱敏引擎 `M6` 与后端规则词典存储 `M6-S`）、**1 个顶层外观协调模块 `F1`** 以及 **1 个底层公共基础设施层 `S1`**，共 **9 个节点**严格构成无环 DAG：
+系统按业务边界划分为 **9 个业务与交互功能模块**（`M1`~`M5`、前端脱敏引擎 `M6`、后端规则词典 `M6-S`、v1.2 新增岗位雷达与采集治理 `M7` 及双门禁 AI 差距诊断与简历解析 `M8`）、**1 个顶层外观协调模块 `F1`** 以及 **1 个底层公共基础设施层 `S1`**，共 **11 个节点**严格构成无环 DAG（已通过 Python AST 静态扫描验证 13 个后端服务 0 环路）：
 
 | 模块编号 | 模块名称 | 所在端 | 核心职责 | 对应需求 | 高内聚 / 低耦合设计要点 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **M1** | 个人基础信息模块（Profile） | 前后端 | 读写个人身份、联系方式、证件照 Data URL 及格式校验 | FR-01 ~ FR-02 | 单实体独立管理；对外导出 `to_profile_dto` 供 M3 复用，并向 M6 提供只读显式 PII 源 |
-| **M2** | 经历素材母库模块（ExperiencePool） | 前后端 | 经历 CRUD、按种类/日期/标签筛选排序 | FR-03 ~ FR-06 | 作为**单一事实源（SSOT）**位于领域底层，**不反向依赖 M3**，通过外键级联清理避免循环依赖 |
+| **M2** | 经历素材母库模块（ExperiencePool） | 前后端 | 经历 CRUD、按种类/日期/标签筛选排序 | FR-03 ~ FR-06 | 作为**单一事实源（SSOT）**位于领域底层，**绝不反向依赖 M3/M7/M8**，通过外键级联清理避免循环依赖 |
 | **M3** | 多岗位简历版本模块（ResumeVersion） | 前后端 | 按岗位分类管理多份简历、克隆版本、局部覆写合并与重置、关联事务保存 | FR-12 ~ FR-15 | 单向依赖 M1 与 M2，使用 `joinedload` 消除 N+1 查询，集中处理覆写合并逻辑 |
-| **M4** | 拖拽式工作台编排模块（WorkbenchComposer） | 前端 | 左库右画布 HTML5 原生拖拽加入/移出、板块与条目重排、调用保存接口 | FR-10 ~ FR-11 | 协调 M2、M3 与 M5 的交互编排层，通过独立弹窗组件（`ResumeMetaModal`/`OverrideModal`）遵循 SRP |
+| **M4** | 商业级 7 视图工作台与简历编排模块 | 前端 | 7 个哈希视图导航（`#/overview`~`#/editor`）、`Ctrl+K` 快捷检索、HTML5 拖拽与设置抽屉 | FR-10 ~ FR-11, FR-28 | 按需异步懒加载 `ResumeEditor.vue` 降低首屏体积；组件遵循 SRP 拆分（`JobList`/`Distribution`/`Pager`/`SettingsDrawer`） |
 | **M5** | 简历模板与排版渲染模块（TemplateRenderer） | 前端 | 6 套中式预设模板、主题/照片框微调、单页溢出检测、PDF 打印 | FR-07 ~ FR-09 | 抽离 `ResumeSectionHeader` 消除重复分支；仅接收只读 `ResumeRenderDTO`，与后端 `S1` **零耦合** |
-| **M6 / M6-S** | 本地隐私脱敏与规则词典模块 | M6 前端 / M6-S 后端 | M6 本地三阶段策略链脱敏、双栏对比、零残留审计、AI Prompt；M6-S 负责自定义词典与社区规则包 JSON 导入 | FR-16 ~ FR-19 | **策略 + 管道模式**：计算逻辑完全下沉至浏览器本地，仅通过只读快照消费文本，绝不修改原数据 |
-| **F1** | 整库备份与演示外观协调模块（Facade） | 后端 | `BackupService`（整库 JSON 导出/原子恢复）与 `SeedService`（幂等演示数据装载） | FR-20 | **外观模式（Facade）**：处于顶层单向编排 M1/M2/M3/M6-S，严守分层原则绝不放在底层 `S1` |
-| **S1** | 公共基础设施层 | 后端 | Pydantic Schema 校验、SQLAlchemy ORM 事务管理、统一领域异常映射、增量列迁移 | NFR-02 ~ NFR-03 | 沉淀横切关注点，位于最底层仅被上层服务单向依赖（高扇入、零扇出） |
+| **M6 / M6-S** | 本地隐私脱敏与规则词典模块 | M6 前端 / M6-S 后端 | M6 本地三阶段策略链（10 类内置 PII + 跨字段裸词 + 词典）、双栏对比与残留审计；M6-S 负责词典 CRUD 与社区规则包 JSON | FR-16 ~ FR-19 | **策略 + 管道模式**：前后端共享统一内置规则集（`core/pii.py` ↔ `redactionEngine.ts`），零外发修改 |
+| **M7** | 岗位雷达采集与筛选治理模块（v1.2 新增） | 后端 + 前端面板 | `JobService`、`McpJobsAdapter`、`JobNormalizer`：多关键词拉岗、Chrome 扫码登录、TTL 缓存冷却、预设硬过滤、完整 JD 补全与方向趋势 | FR-21 ~ FR-23, FR-27 | **策略适配器模式**：仅单向依赖 `S1`，参考技能由路由层只读传入，与 `M2`/`M3` 零直接依赖 |
+| **M8** | 双门禁 AI 差距诊断与简历解析模块（v1.2 新增） | 后端 + 前端面板 | `GapAnalysisService`、`ResumeIntakeService`、`OpenAICompatibleClient`：本地文件纯文本提取、双门禁 PII 拦截、三层缺口诊断与零主观画像 | FR-24 ~ FR-26 | **双门禁 + 降级模式**：前端 M6 脱敏 + 后端 422 二次 PII 复核；API Key 仅请求头按次透传绝不落库；无 Key 自动降级本地规则引擎 |
+| **F1** | 整库备份与演示外观协调模块（Facade） | 后端 | `BackupService`（整库 9 表 JSON 导出/原子恢复，兼容 v1.0，零密钥导出）与 `SeedService`（幂等演示数据装载） | FR-20 | **外观模式（Facade）**：处于顶层单向编排核心服务，严守分层原则绝不放在底层 `S1` |
+| **S1** | 公共基础设施层 | 后端 | Pydantic v2 Schema、`core/pii.py` 统一内置 PII 规则、SQLAlchemy 9 表 ORM 事务与外键级联、增量列迁移 | NFR-02 ~ NFR-03 | 沉淀横切关注点，位于最底层仅被上层服务单向依赖（高扇入、零扇出） |
 
 ---
 
@@ -87,36 +89,42 @@ flowchart TB
     EXT3 -.->|"用户导入/导出"| L2
 ```
 
-### 3.2 模块依赖图（严格无环 DAG，9 节点拓扑已验证）
+### 3.2 模块依赖图（严格无环 DAG，11 节点拓扑已通过 AST 静态扫描验证）
 - **Draw.io 专业源文件**：[module-dependency.drawio](module-dependency.drawio)
 - **无冗余与无循环依赖说明**：
-  - 拓扑层级严格单向：`{M4, F1, M6} → {M5, M3, M1, M6-S} → {M2} → {S1}`；
-  - 特别处理了“删除经历需清理简历引用”的潜在双向耦合：由数据库外键 `ON DELETE CASCADE` 自动清理 `resume_items`，并在删除前通过独立只读查询统计引用数，从而保证 **`M2` 绝不反向依赖 `M3`**；
-  - `F1（BackupService / SeedService）` 位于顶层作为外观协调器向下调用 `M1/M2/M3/M6-S`，彻底杜绝 `S1` 反向依赖业务层的分层倒置；
+  - 拓扑层级严格单向：`{M4, F1, M8} → {M5, M3, M7, M6} → {M2, M1, M6-S} → {S1}`（Python AST 扫描 13 个后端服务 `Cycles: []`）；
+  - 特别处理了“删除经历需清理简历引用”及“岗位关联简历”的潜在双向耦合：`resume_items` 采用 `ON DELETE CASCADE`、`job_postings.linked_resume_id` 与 `gap_analyses.resume_id` 采用 `ON DELETE SET NULL`，`M7` 仅单向依赖 `S1`，从而保证 **`M2` 绝不反向依赖 `M3`/`M7`/`M8`**；
+  - `F1（BackupService / SeedService）` 位于顶层作为外观协调器向下调用核心域服务，彻底杜绝 `S1` 反向依赖业务层的分层倒置；
   - `M5（模板渲染）` 不依赖 `S1（持久化层）`，与后端彻底解耦。
 
 ```mermaid
 flowchart TD
-    M4["M4 拖拽式工作台编排"]
+    M4["M4 商业级7视图工作台编排"]
     F1["F1 备份与演示外观协调 (Facade)"]
-    M6["M6 本地隐私脱敏管道"]
+    M8["M8 双门禁AI差距诊断与简历解析"]
     M5["M5 6套模板与PDF渲染"]
     M3["M3 多岗位简历版本"]
-    M1["M1 个人基础信息"]
-    M7["M6-S 脱敏规则词典"]
+    M7["M7 岗位雷达与采集治理"]
+    M6["M6 本地隐私脱敏管道"]
     M2["M2 经历素材母库 SSOT"]
-    S1["S1 公共基础设施与持久化层"]
+    M1["M1 个人基础信息"]
+    M6S["M6-S 脱敏规则词典"]
+    S1["S1 公共基础设施与持久化层 (9表3NF + core/pii.py)"]
 
     M4 -.->|"DTO 渲染"| M5
     M4 -.->|"编排/保存"| M3
+    M4 -.->|"雷达/岗位库"| M7
     M4 -.->|"筛选拖出"| M2
-    F1 -.->|"备份/初始化"| M3 & M1 & M7
-    M6 -.->|"只读聚合内容"| M3
+    F1 -.->|"备份/初始化"| M3 & M7 & M1
+    M8 -.->|"双门禁脱敏"| M6
+    M8 -.->|"读取目标JD"| M7
+    M8 -.->|"读取基准简历"| M3
     M6 -.->|"只读 PII 源"| M1
-    M6 -.->|"加载规则词典"| M7
+    M6 -.->|"加载词典"| M6S
+    M6 -.->|"共享内置规则"| S1
     M3 -.->|"复用 ProfileDTO"| M1
     M3 -.->|"引用 experience_id"| M2
-    M2 & M3 & M1 & M7 -.->|"ORM/事务"| S1
+    M2 & M1 & M6S & M7 -.->|"ORM/事务"| S1
 ```
 
 ---
@@ -127,7 +135,7 @@ flowchart TD
 
 | 接口编号 | 所属模块 | HTTP 方法与路径 | 功能描述 | 核心输入（请求参数 / Body） | 核心输出（成功响应） | 典型异常码 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **API-01** | S1 | `GET /api/health` | 服务健康检查 | 无 | `{ "status": "ok", "version": "1.1.0" }` | 500 |
+| **API-01** | S1 | `GET /api/health` | 服务健康检查 | 无 | `{ "status": "ok", "version": "1.2.0" }` | 500 |
 | **API-02** | M1 | `GET /api/profile` | 获取个人基础信息与证件照 | 无 | `ProfileDTO`（姓名、手机、邮箱、城市、links、`avatar_data_url`） | 500 |
 | **API-03** | M1 | `PUT /api/profile` | 更新个人基础信息与证件照 | `ProfileDTO`（含格式与图片协议白名单校验） | `200 OK` + 更新后 `ProfileDTO` | 422 |
 | **API-04** | M2 | `GET /api/experiences` | 查询经历母库（筛选/排序/搜索） | Query: `category?`, `sort=date_desc\|date_asc`, `q?`, `tag?` | `ExperienceOut[]` 列表 | 422 |
@@ -149,6 +157,17 @@ flowchart TD
 | **API-19** | M6-S | `PUT / DELETE /api/redaction-rules/{id}` | 更新/启停或删除脱敏规则 | Path `id` + `CustomRedactionRuleDTO` | `200 OK` / `204 No Content` | 404, 422 |
 | **API-20** | F1 | `GET /api/backup/export` & `POST /api/backup/import` | 整库 JSON 导出与原子事务恢复 | 导入时提交完整 `BackupBundle` JSON（兼容 v1.0） | 导出返回快照；导入返回恢复统计 | 422 |
 | **API-21** | F1 | `POST /api/seed-demo` | 幂等装载答辩演示数据 | 无 | `201 Created` + `{ "experiences", "resumes" }` | 500 |
+| **API-22~25** | M7 | `GET/POST/PUT/DELETE /api/job-presets[/{id}]` | 岗位筛选预设限制 CRUD | `JobFilterPresetCreate`（必含词/排除词/城市/薪资/年限/学历/性质） | `JobFilterPresetOut` / `204` | 400, 404, 422 |
+| **API-26a/b/c** | M7 | `GET /api/jobs/adapters`、`GET /api/mcp/status`、`POST /api/mcp/platform-login` | 探测数据源、实时检测 MCP 四平台登录态并拉起官方 Chrome 扫码窗口 | `McpPlatformLoginRequest` | `AdapterStatusOut[]` / `McpRuntimeStatusOut` / `202 Accepted` | 422, 500 |
+| **API-27** | M7 | `POST /api/jobs/collect` | 执行 `mcp_jobs` / `offline_demo` 多关键词采集（支持 `match_any_keyword`）、缓存冷却降级与预设筛选推送 | `JobCollectRequest` | `JobCollectReportOut`（含淘汰原因与平台诊断） | 404, 422 |
+| **API-28** | M7 | `POST /api/jobs/ingest` | 解析粘贴 JD 文本或外部 JSON 岗位数组并筛选推送 | `JobIngestRequest` | `JobCollectReportOut` | 404, 422 |
+| **API-29~31b** | M7 | `GET/PATCH/DELETE /api/jobs[/{id}]`、`POST /api/jobs/{id}/enrich-detail` | 岗位池检索、状态/绑定简历/备注更新、删除与 `mcp_job_detail` 完整 JD 补全（自动脱敏招聘邮箱） | Query / `JobPostingUpdate` | `JobPostingOut[]` / `JobPostingOut` / `204` | 404, 422 |
+| **API-32** | M7 | `GET /api/jobs/trends` | 方向判断数据看板（时间趋势/职类/技能词频/薪资/失效条件） | 无 | `JobTrendsOut` | 500 |
+| **API-33** | M8 | `POST / GET /api/jobs/{id}/gap-analysis[es]` | 双门禁隐私脱敏 AI 差距诊断（API Key 仅经 `X-LLM-API-Key` 透传） | `GapAnalysisRequest`（仅脱敏文本） | `201 Created` `GapAnalysisOut`（含三层缺口与零 PII Prompt） | 404, 422 |
+| **API-34** | M8 | `GET /api/profile/readiness` | 零主观打分客观画像指标、下一步具体动作与局限性声明 | Query: `resume_id?` | `ProfileReadinessOut` | 500 |
+| **API-35a/b** | M8-Intake | `POST /api/resume-intake/extract-text`、`POST /api/resume-intake/parse` | 内存提取 PDF/DOCX/MD/TXT 简历纯文本（不落盘）与双门禁脱敏简历经历/关键词解析 | `ResumeFileExtractRequest` / `ResumeParseRequest` | `ResumeFileExtractOut` / `ResumeParseOut` | 422 |
+
+> **v1.2.0 DAG 增量演化说明**：在原有 9 节点无环拓扑基础上，新增 **`M7（岗位采集、治理与方向统计，仅依赖 S1）`** 与 **`M8（双门禁脱敏 AI 差距诊断与客观画像，单向依赖 M6/M7/M3/M2/M1/S1）`**，形成 **11 节点严格无环 DAG**：`{M4, F1, M8} → {M6, M7, M5, M3, M1, M6-S} → {M2} → {S1}`。`job_postings.linked_resume_id` 与 `gap_analyses.resume_id` 使用外键 `ON DELETE SET NULL`，保持 `M2`/`M3` 零反向依赖。
 
 ### 4.2 前端核心模块内部接口定义（TypeScript 契约）
 

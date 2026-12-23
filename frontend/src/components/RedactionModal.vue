@@ -147,9 +147,9 @@ async function copyExportPayload() {
             <ShieldCheck class="h-5 w-5" />
           </div>
           <div>
-            <h3 class="font-semibold text-slate-900">本地隐私脱敏与 AI 协作导出</h3>
+            <h3 class="font-semibold text-slate-900">导出脱敏稿</h3>
             <p class="text-xs text-emerald-700">
-              纯浏览器本地安全沙箱执行 · 零外部网络请求 · 已命中替换
+              已替换
               <strong>{{ result.totalHits }}</strong> 处敏感信息
             </p>
           </div>
@@ -178,7 +178,7 @@ async function copyExportPayload() {
         <!-- 规则开关 & 自定义词典 -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/70">
-            <h4 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">内置本地脱敏规则开关</h4>
+            <h4 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">内置规则</h4>
             <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
               <label class="flex items-center gap-2 cursor-pointer">
                 <input v-model="toggles.enableProfilePii" type="checkbox" class="rounded" />
